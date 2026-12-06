@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Виртуальный мир</title>
+  <link rel="stylesheet" href="virtual-world.css?v=8">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="title-line">
+        <h1>Виртуальный мир</h1>
+        <button id="help-button" class="help-button" type="button" aria-label="Правила">?</button>
+      </div>
+      <p id="games-left" class="meter"></p>
+      <p id="score" class="meter"></p>
+      <button id="game-toggle" type="button"></button>
+    </header>
+
+    <div class="board">
+      <section class="card-wrap">
+        <h2>Человек</h2>
+        <div id="person-card" class="card"></div>
+      </section>
+      <section class="card-wrap">
+        <h2 id="task-title">Задача</h2>
+        <div id="task-card" class="card"></div>
+        <p id="task-hint" class="task-hint" hidden>Кликни, чтобы увидеть клетку</p>
+      </section>
+    </div>
+
+    <div class="decisions">
+      <div class="decision-row">
+        <button id="take-task" type="button">Взять задачу</button>
+      </div>
+      <div class="decision-row">
+        <button id="refuse-task" type="button">Отказаться</button>
+      </div>
+    </div>
+
+    <dialog id="popup">
+      <h3 id="popup-title"></h3>
+      <div id="popup-body"></div>
+      <button id="popup-close" type="button">Закрыть</button>
+    </dialog>
+
+    <p class="back"><a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a></p>
+  </div>
+  <script src="virtual-world.js?v=9"></script>
+</body>
+</html>
