@@ -35,7 +35,8 @@ body {
   grid-template-areas:
     "title title"
     "games action"
-    "score action";
+    "score action"
+    "note note";
   gap: 8px 12px;
   align-items: center;
   position: sticky;
@@ -71,6 +72,27 @@ body {
 
 #games-left { grid-area: games; }
 #score { grid-area: score; }
+#score-note { grid-area: note; }
+
+.score-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.score-note[hidden] { display: none; }
+
+#explain-button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
 
 .meter {
   margin: 0;
@@ -318,6 +340,8 @@ body {
 @media (min-width: 800px) {
   .top {
     grid-template-columns: 1fr auto auto auto;
-    grid-template-areas: "title games score action";
+    grid-template-areas:
+      "title games score action"
+      "title games note action";
   }
 }

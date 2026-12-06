@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Виртуальный мир</title>
-  <link rel="stylesheet" href="virtual-world.css?v=8">
+  <link rel="stylesheet" href="virtual-world.css?v=9">
 </head>
 <body>
   <div class="app">
@@ -15,6 +15,10 @@
       </div>
       <p id="games-left" class="meter"></p>
       <p id="score" class="meter"></p>
+      <p id="score-note" class="score-note" hidden>
+        <span id="score-delta"></span>
+        <button id="explain-button" type="button">объяснить</button>
+      </p>
       <button id="game-toggle" type="button"></button>
     </header>
 
@@ -47,6 +51,6 @@
 
     <p class="back"><a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a></p>
   </div>
-  <script src="virtual-world.js?v=9"></script>
+  <script src="virtual-world.js?v=13"></script>
 </body>
 </html>

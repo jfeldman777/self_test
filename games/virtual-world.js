@@ -69,6 +69,12 @@ function pairName(cell) {
   return cell.rowName + " " + cell.label;
 }
 
+function deltaPhrase(delta) {
+  if (delta > 0) return "(плюс " + delta + ")";
+  if (delta < 0) return "(минус " + Math.abs(delta) + ")";
+  return "(ноль)";
+}
+
 function signedCoins(delta) {
   if (delta > 0) return "+" + delta + " " + coinsWord(delta);
   if (delta < 0) return "−" + Math.abs(delta) + " " + coinsWord(delta);
@@ -197,6 +203,9 @@ const state = {
   revealed: {},
   pendingKey: null,
   pendingAdvance: null,
+  scoreNote: "",
+  explanation: null,
+  openedThisTask: 0,
 };
 
 function valueClass(value, hidden) {
@@ -226,6 +235,9 @@ function renderCard(root, values, mode) {
 function render() {
   document.getElementById("games-left").textContent = "Осталось задач: " + state.tasksLeft;
   document.getElementById("score").textContent = "Кошелёк: " + state.score + " " + coinsWord(state.score);
+  const note = document.getElementById("score-note");
+  note.hidden = !state.scoreNote;
+  document.getElementById("score-delta").textContent = state.scoreNote;
   const toggle = document.getElementById("game-toggle");
   toggle.textContent = state.playing ? "Завершить игру" : "Начать игру";
   toggle.disabled = false;
@@ -246,6 +258,9 @@ function startGame() {
   if (state.playing || state.pendingAdvance) return;
   state.score = SETTINGS.startScore;
   state.tasksLeft = SETTINGS.tasksAtStart;
+  state.scoreNote = "";
+  state.explanation = null;
+  state.openedThisTask = 0;
   state.playing = true;
   state.person = generatePerson();
   state.taskNumber = 1;
@@ -265,6 +280,9 @@ function finishGame() {
   state.revealed = {};
   state.score = SETTINGS.startScore;
   state.tasksLeft = SETTINGS.tasksAtStart;
+  state.scoreNote = "";
+  state.explanation = null;
+  state.openedThisTask = 0;
   saveMeta();
   render();
   const popup = document.getElementById("popup");
@@ -276,13 +294,14 @@ function reveal(key) {
   state.score -= SETTINGS.revealCost;
   state.revealed[key] = true;
   state.pendingKey = null;
+  const cell = CELLS.find((item) => item.key === key);
+  state.openedThisTask += 1;
+  rememberResult(-state.openedThisTask, "Открытие", [
+    "Открыта клетка " + pairName(cell) + ".",
+    "Открытий в этой задаче: " + state.openedThisTask + ". По 1 монете, вместе −" + state.openedThisTask + ".",
+  ]);
   saveMeta();
-  render();
-  if (state.score <= 0) {
-    state.pendingAdvance = "end";
-    render();
-    openPopup("Кошелёк пуст", ["Игра закончилась."]);
-  }
+  if (!stopIfSpent()) render();
 }
 
 function nextTask() {
@@ -290,6 +309,7 @@ function nextTask() {
   state.task = generateTask();
   state.revealed = {};
   state.pendingKey = null;
+  state.openedThisTask = 0;
   saveMeta();
   render();
 }
@@ -314,17 +334,35 @@ function endReasons() {
   return lines;
 }
 
+function rememberResult(delta, title, lines) {
+  state.scoreNote = deltaPhrase(delta);
+  state.explanation = { title, lines };
+}
+
+function stopIfSpent() {
+  if (state.score > 0 && state.tasksLeft > 0) return false;
+  state.playing = false;
+  state.person = null;
+  state.task = null;
+  state.pendingKey = null;
+  state.revealed = {};
+  const lines = state.explanation.lines.concat(endReasons());
+  state.explanation = { title: state.explanation.title, lines };
+  saveMeta();
+  render();
+  return true;
+}
+
 function takeTask() {
   if (!state.playing || state.pendingAdvance) return;
   const outcome = calculateOutcome(state.person, state.task);
   state.score += outcome.delta;
   state.tasksLeft -= 1;
   state.pendingKey = null;
+  rememberResult(outcome.delta, outcome.title, outcome.lines);
+  state.openedThisTask = 0;
   saveMeta();
-  const lines = outcome.lines.concat(endReasons());
-  state.pendingAdvance = state.score <= 0 || state.tasksLeft <= 0 ? "end" : "next";
-  render();
-  openPopup(outcome.title, lines);
+  if (!stopIfSpent()) nextTask();
 }
 
 function refuseTask() {
@@ -332,25 +370,19 @@ function refuseTask() {
   state.score -= SETTINGS.refusePoints;
   state.tasksLeft -= 1;
   state.pendingKey = null;
+  const total = state.openedThisTask + SETTINGS.refusePoints;
+  rememberResult(-total, "Отказ", [
+    "Открыто клеток: " + state.openedThisTask + " × 1.",
+    "Отказ: −1.",
+    "Вместе: −" + total + ".",
+  ]);
   saveMeta();
-  render();
-  const reasons = endReasons();
-  if (reasons.length) {
-    state.pendingAdvance = "end";
-    render();
-    openPopup("Отказ", ["Списана 1 монета за отказ."].concat(reasons));
-  } else {
-    nextTask();
-  }
+  if (!stopIfSpent()) nextTask();
 }
 
 function closePopup() {
   const popup = document.getElementById("popup");
   if (popup.open) popup.close();
-  const advance = state.pendingAdvance;
-  state.pendingAdvance = null;
-  if (advance === "next") nextTask();
-  else if (advance === "end") finishGame();
 }
 
 document.getElementById("game-toggle").addEventListener("click", () => {
@@ -365,9 +397,15 @@ document.getElementById("help-button").addEventListener("click", () => {
     "Слева человек, справа задача. Сравниваются клетки на одном и том же месте, в том числе серые.",
     "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
     "Этот расчёт делается только если задачу берёте. Отказ списывает 1 монету и пары не считает.",
-    "Открытие серой клетки списывает 1 монету. Если кошелёк пуст или задачи кончились, игра кончается.",
+    "Каждое открытие клетки списывает 1 монету. Под кошельком видна сумма открытий и отказа по текущей задаче.",
+    "Если кошелёк пуст или задачи кончились, игра кончается.",
     "В начале игры 150 монет и 15 задач.",
   ]);
+});
+
+document.getElementById("explain-button").addEventListener("click", () => {
+  if (!state.explanation) return;
+  openPopup(state.explanation.title, state.explanation.lines);
 });
 
 document.getElementById("popup-close").addEventListener("click", closePopup);
