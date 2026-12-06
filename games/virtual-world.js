@@ -9,7 +9,48 @@ const SETTINGS = {
   weakStrongPenalty: 2,
 };
 
-const STORAGE_KEY = "virtual-world-wallet-v2";
+const SERIES_ID = window.VIRTUAL_WORLD_SERIES === "community" ? "community" : "task";
+const SERIES = SERIES_ID === "community"
+  ? {
+    storageKey: "virtual-world-community-v1",
+    levelsOnly: true,
+    leftLabel: "Осталось сообществ: ",
+    rightTitle: "Сообщество",
+    rightNumber: (n) => "Сообщество № " + n,
+    rightEmpty: "Сообщество появится в начале игры.",
+    takeLabel: "Взять сообщество",
+    endEmpty: "Сообщества кончились. Игра закончилась.",
+    rules: [
+      "Слева человек, справа сообщество. Сравниваются только уровни, клетки С1 и С2, в том числе серые.",
+      "Верхние клетки справа сейчас все средние и уже открыты.",
+      "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
+      "Этот расчёт делается только если сообщество берёте. Отказ списывает 1 монету и пары не считает.",
+      "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
+      "Под кошельком видна сумма этих списаний и отказа по текущему сообществу.",
+      "Если кошелёк пуст или сообщества кончились, игра кончается.",
+      "В начале игры 150 монет и 15 сообществ.",
+    ],
+  }
+  : {
+    storageKey: "virtual-world-wallet-v2",
+    levelsOnly: false,
+    leftLabel: "Осталось задач: ",
+    rightTitle: "Задача",
+    rightNumber: (n) => "Задача № " + n,
+    rightEmpty: "Задача появится в начале игры.",
+    takeLabel: "Взять задачу",
+    endEmpty: "Задачи кончились. Игра закончилась.",
+    rules: [
+      "Слева человек, справа задача. Сравниваются клетки на одном и том же месте, в том числе серые.",
+      "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
+      "Этот расчёт делается только если задачу берёте. Отказ списывает 1 монету и пары не считает.",
+      "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
+      "Под кошельком видна сумма этих списаний и отказа по текущей задаче.",
+      "Если кошелёк пуст или задачи кончились, игра кончается.",
+      "В начале игры 150 монет и 15 задач.",
+    ],
+  };
+const STORAGE_KEY = SERIES.storageKey;
 
 const ROWS = [
   { id: "m1", name: "М1", cells: [
@@ -82,11 +123,19 @@ function signedCoins(delta) {
   return "0 монет";
 }
 
+function isLevel(cell) {
+  return cell.rowId === "c1" || cell.rowId === "c2";
+}
+
+function scoredCells() {
+  return SERIES.levelsOnly ? CELLS.filter(isLevel) : CELLS;
+}
+
 function calculateOutcome(person, task) {
   const strongWeak = [];
   const strongStrong = [];
   const weakStrong = [];
-  CELLS.forEach((cell) => {
+  scoredCells().forEach((cell) => {
     const left = person[cell.key];
     const right = task[cell.key];
     if (left === 1 && right === -1) strongWeak.push(cell);
@@ -96,7 +145,9 @@ function calculateOutcome(person, task) {
   const delta = strongWeak.length * -SETTINGS.strongWeakPenalty
     + strongStrong.length * SETTINGS.strongStrongReward
     + weakStrong.length * -SETTINGS.weakStrongPenalty;
-  const lines = ["Серые клетки учтены так же, как открытые."];
+  const lines = [];
+  if (SERIES.levelsOnly) lines.push("Считаются только уровни С1 и С2.");
+  lines.push("Серые клетки учтены так же, как открытые.");
   if (strongWeak.length) {
     lines.push("Сильный слева, слабый справа (−" + SETTINGS.strongWeakPenalty + "): " + strongWeak.map(pairName).join(", ") + ".");
   }
@@ -170,12 +221,24 @@ function generatePerson() {
   return values;
 }
 
-function generateTask() {
+function generateRight() {
   const values = {};
   CELLS.forEach((cell) => {
-    values[cell.key] = [1, 0, -1][Math.floor(Math.random() * 3)];
+    values[cell.key] = SERIES.levelsOnly && !isLevel(cell)
+      ? 0
+      : [1, 0, -1][Math.floor(Math.random() * 3)];
   });
   return values;
+}
+
+function freshRevealed() {
+  const revealed = {};
+  if (SERIES.levelsOnly) {
+    CELLS.forEach((cell) => {
+      if (!isLevel(cell)) revealed[cell.key] = true;
+    });
+  }
+  return revealed;
 }
 
 function loadMeta() {
@@ -235,7 +298,8 @@ function renderCard(root, values, mode) {
 }
 
 function render() {
-  document.getElementById("games-left").textContent = "Осталось задач: " + state.tasksLeft;
+  document.getElementById("games-left").textContent = SERIES.leftLabel + state.tasksLeft;
+  document.getElementById("take-task").textContent = SERIES.takeLabel;
   document.getElementById("score").textContent = "Кошелёк: " + state.score + " " + coinsWord(state.score);
   const note = document.getElementById("score-note");
   note.hidden = !state.scoreNote;
@@ -244,10 +308,10 @@ function render() {
   toggle.textContent = state.playing ? "Завершить игру" : "Начать игру";
   toggle.disabled = false;
 
-  document.getElementById("task-title").textContent = state.playing ? "Задача № " + state.taskNumber : "Задача";
+  document.getElementById("task-title").textContent = state.playing ? SERIES.rightNumber(state.taskNumber) : SERIES.rightTitle;
   document.getElementById("task-hint").hidden = !state.playing;
   document.getElementById("person-card").innerHTML = state.person ? "" : "<p class=\"status\">Паспорт появится в начале игры.</p>";
-  document.getElementById("task-card").innerHTML = state.task ? "" : "<p class=\"status\">Задача появится в начале игры.</p>";
+  document.getElementById("task-card").innerHTML = state.task ? "" : "<p class=\"status\">" + SERIES.rightEmpty + "</p>";
   if (state.person) renderCard(document.getElementById("person-card"), state.person, "person");
   if (state.task) renderCard(document.getElementById("task-card"), state.task, "task");
 
@@ -269,8 +333,8 @@ function startGame() {
   state.playing = true;
   state.person = generatePerson();
   state.taskNumber = 1;
-  state.task = generateTask();
-  state.revealed = {};
+  state.task = generateRight();
+  state.revealed = freshRevealed();
   state.pendingKey = null;
   saveMeta();
   render();
@@ -313,8 +377,8 @@ function reveal(key) {
 
 function nextTask() {
   state.taskNumber += 1;
-  state.task = generateTask();
-  state.revealed = {};
+  state.task = generateRight();
+  state.revealed = freshRevealed();
   state.pendingKey = null;
   state.openedThisTask = 0;
   state.spentThisTask = 0;
@@ -357,7 +421,7 @@ function openPopup(title, lines) {
 function endReasons() {
   const lines = [];
   if (state.score <= 0) lines.push("Кошелёк пуст. Игра закончилась.");
-  if (state.tasksLeft <= 0) lines.push("Задачи кончились. Игра закончилась.");
+  if (state.tasksLeft <= 0) lines.push(SERIES.endEmpty);
   return lines;
 }
 
@@ -421,15 +485,7 @@ document.getElementById("game-toggle").addEventListener("click", () => {
 
 document.getElementById("help-button").addEventListener("click", () => {
   if (state.pendingAdvance) return;
-  openPopup("Правила", [
-    "Слева человек, справа задача. Сравниваются клетки на одном и том же месте, в том числе серые.",
-    "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
-    "Этот расчёт делается только если задачу берёте. Отказ списывает 1 монету и пары не считает.",
-    "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
-    "Под кошельком видна сумма этих списаний и отказа по текущей задаче.",
-    "Если кошелёк пуст или задачи кончились, игра кончается.",
-    "В начале игры 150 монет и 15 задач.",
-  ]);
+  openPopup("Правила", SERIES.rules);
 });
 
 document.getElementById("explain-button").addEventListener("click", () => {

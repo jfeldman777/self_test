@@ -288,6 +288,9 @@ body {
 }
 
 .back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin: 18px 0 0;
 }
 
