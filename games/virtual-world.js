@@ -9,7 +9,9 @@ const SETTINGS = {
   weakStrongPenalty: 2,
 };
 
-const SERIES_ID = window.VIRTUAL_WORLD_SERIES === "community" ? "community" : "task";
+const SERIES_ID = window.VIRTUAL_WORLD_SERIES === "community" || window.VIRTUAL_WORLD_SERIES === "person"
+  ? window.VIRTUAL_WORLD_SERIES
+  : "task";
 const SERIES = SERIES_ID === "community"
   ? {
     storageKey: "virtual-world-community-v1",
@@ -29,6 +31,29 @@ const SERIES = SERIES_ID === "community"
       "Под кошельком видна сумма этих списаний и отказа по текущему сообществу.",
       "Если кошелёк пуст или сообщества кончились, игра кончается.",
       "В начале игры 150 монет и 15 сообществ.",
+    ],
+  }
+  : SERIES_ID === "person"
+  ? {
+    storageKey: "virtual-world-person-v1",
+    levelsOnly: false,
+    maneuvers: true,
+    leftLabel: "Осталось человек: ",
+    rightTitle: "Человек",
+    rightNumber: (n) => "Человек № " + n,
+    rightEmpty: "Человек появится в начале игры.",
+    takeLabel: "Взять человека",
+    endEmpty: "Человек больше нет. Игра закончилась.",
+    rules: [
+      "Слева и справа паспорта заполняются как у человека. Клетки выше уровней сравниваются как в задаче, в том числе серые.",
+      "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
+      "Уровни — восемь партий, как в игре «Маневры». У каждого четыре доступных уровня: сильные и средние.",
+      "Когда партии сыграны, кооперация даёт младшему +4 и старшему +5. Война даёт младшему +2 и старшему −100.",
+      "В кошелёк идут очки левого человека. Расчёт делается, только если человека берёте.",
+      "Справа все клетки серые. Каждое открытие списывает 1 монету, все сразу — 10. Отказ списывает 1 монету.",
+      "Под кошельком видна сумма этих списаний и отказа по текущему человеку.",
+      "Если кошелёк пуст или человек больше нет, игра кончается.",
+      "В начале игры 150 монет и 15 человек.",
     ],
   }
   : {
@@ -128,7 +153,9 @@ function isLevel(cell) {
 }
 
 function scoredCells() {
-  return SERIES.levelsOnly ? CELLS.filter(isLevel) : CELLS;
+  if (SERIES.levelsOnly) return CELLS.filter(isLevel);
+  if (SERIES.maneuvers) return CELLS.filter((cell) => !isLevel(cell));
+  return CELLS;
 }
 
 function calculateOutcome(person, task) {
@@ -147,6 +174,7 @@ function calculateOutcome(person, task) {
     + weakStrong.length * -SETTINGS.weakStrongPenalty;
   const lines = [];
   if (SERIES.levelsOnly) lines.push("Считаются только уровни С1 и С2.");
+  if (SERIES.maneuvers) lines.push("Выше уровней — как в задаче.");
   lines.push("Серые клетки учтены так же, как открытые.");
   if (strongWeak.length) {
     lines.push("Сильный слева, слабый справа (−" + SETTINGS.strongWeakPenalty + "): " + strongWeak.map(pairName).join(", ") + ".");
@@ -222,6 +250,7 @@ function generatePerson() {
 }
 
 function generateRight() {
+  if (SERIES.maneuvers) return generatePerson();
   const values = {};
   CELLS.forEach((cell) => {
     values[cell.key] = SERIES.levelsOnly && !isLevel(cell)
@@ -239,6 +268,144 @@ function freshRevealed() {
     });
   }
   return revealed;
+}
+
+function activeLevels(values) {
+  return CELLS
+    .filter((cell) => isLevel(cell) && values[cell.key] !== -1)
+    .map((cell) => Number(cell.label))
+    .sort((a, b) => a - b);
+}
+
+function otherSide(side) {
+  return side === "A" ? "B" : "A";
+}
+
+function sideAtMoveIndex(startSide, index) {
+  return index % 2 === 0 ? startSide : otherSide(startSide);
+}
+
+function maneuverPair(prevNum, prevSide, nextNum, nextSide) {
+  if (prevNum === nextNum) return { scores: { A: 2, B: 2 }, type: "competition" };
+  const juniorSide = prevNum < nextNum ? prevSide : nextSide;
+  const seniorSide = juniorSide === "A" ? "B" : "A";
+  const scores = { A: 0, B: 0 };
+  if (Math.abs(prevNum - nextNum) === 1) {
+    scores[juniorSide] = 3;
+    scores[seniorSide] = 4;
+    return { scores, type: "cooperation" };
+  }
+  scores[juniorSide] = 1;
+  scores[seniorSide] = -100;
+  return { scores, type: "war" };
+}
+
+function betterManeuver(candidate, gain, type, best) {
+  if (!best) return true;
+  if (gain !== best.gain) return gain > best.gain;
+  const rank = { cooperation: 2, competition: 1, war: 0 };
+  if (rank[type] !== rank[best.type]) return rank[type] > rank[best.type];
+  return candidate < best.move;
+}
+
+function chooseManeuver(pool, side, lastNum, lastSide) {
+  let best = null;
+  pool.forEach((candidate) => {
+    const pair = maneuverPair(lastNum, lastSide, candidate, side);
+    if (betterManeuver(candidate, pair.scores[side], pair.type, best)) {
+      best = { move: candidate, gain: pair.scores[side], type: pair.type };
+    }
+  });
+  return best.move;
+}
+
+function settleParty(lastA, lastB) {
+  if (lastA == null || lastB == null) return { type: "none", A: 0, B: 0, junior: null, senior: null };
+  if (lastA === lastB) return { type: "competition", A: 2, B: 2, junior: null, senior: null };
+  const junior = lastA < lastB ? "A" : "B";
+  const senior = otherSide(junior);
+  const scores = { A: 0, B: 0 };
+  if (Math.abs(lastA - lastB) === 1) {
+    scores[junior] = 4;
+    scores[senior] = 5;
+    return { type: "cooperation", junior, senior, A: scores.A, B: scores.B };
+  }
+  scores[junior] = 2;
+  scores[senior] = -100;
+  return { type: "war", junior, senior, A: scores.A, B: scores.B };
+}
+
+function playParty(startNum, startSide, poolA, poolB) {
+  const moves = [startNum];
+  const running = { A: 0, B: 0 };
+  const seen = new Set();
+  let endReason = "";
+  let turn = otherSide(startSide);
+  let steps = 0;
+  while (!endReason && steps < 500) {
+    const pool = turn === "A" ? poolA : poolB;
+    const lastIdx = moves.length - 1;
+    const lastNum = moves[lastIdx];
+    const lastSide = sideAtMoveIndex(startSide, lastIdx);
+    moves.push(chooseManeuver(pool, turn, lastNum, lastSide));
+    const pair = maneuverPair(lastNum, lastSide, moves[moves.length - 1], turn);
+    running.A += pair.scores.A;
+    running.B += pair.scores.B;
+    const last = { A: null, B: null };
+    moves.forEach((move, index) => {
+      last[sideAtMoveIndex(startSide, index)] = move;
+    });
+    const key = last.A + "," + last.B;
+    if (running.A <= -100 || running.B <= -100) endReason = "war";
+    else if (last.A != null && last.B != null && seen.has(key)) endReason = "repeat";
+    else {
+      if (last.A != null && last.B != null) seen.add(key);
+      turn = otherSide(turn);
+      steps += 1;
+    }
+  }
+  const last = { A: null, B: null };
+  moves.forEach((move, index) => {
+    last[sideAtMoveIndex(startSide, index)] = move;
+  });
+  return { startNum, startSide, moves, endReason, settlement: settleParty(last.A, last.B) };
+}
+
+function playManeuvers(levelsA, levelsB) {
+  const parties = [];
+  levelsA.forEach((level) => parties.push(playParty(level, "A", levelsA, levelsB)));
+  levelsB.forEach((level) => parties.push(playParty(level, "B", levelsA, levelsB)));
+  const lines = parties.map((party) => {
+    const text = party.moves.map((move, index) => (sideAtMoveIndex(party.startSide, index) === "A" ? "А" : "Б") + move).join(" ");
+    const score = party.settlement;
+    if (score.type === "cooperation") {
+      const elder = score.senior === "A" ? "слева" : "справа";
+      return text + " — кооперация, старший " + elder + ". Младшему +4, старшему +5. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
+    }
+    if (score.type === "war") {
+      return text + " — война. Младшему +2, старшему −100. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
+    }
+    return text + " — конкуренция, каждому +2. Левому +" + score.A + ".";
+  });
+  return {
+    parties,
+    lines,
+    totalA: parties.reduce((sum, party) => sum + party.settlement.A, 0),
+    totalB: parties.reduce((sum, party) => sum + party.settlement.B, 0),
+  };
+}
+
+function takeOutcome(person, other) {
+  const upper = calculateOutcome(person, other);
+  if (!SERIES.maneuvers) return upper;
+  const maneuvers = playManeuvers(activeLevels(person), activeLevels(other));
+  const delta = upper.delta + maneuvers.totalA;
+  const lines = upper.lines.filter((line) => line.indexOf("Итого") !== 0);
+  lines.push("Уровни — восемь партий, как в игре «Маневры».");
+  lines.push.apply(lines, maneuvers.lines);
+  lines.push("Маневры левому: " + signedCoins(maneuvers.totalA) + ".");
+  lines.push("Итого: " + signedCoins(delta) + ".");
+  return { delta, title: "Расчёт", lines };
 }
 
 function loadMeta() {
@@ -446,7 +613,7 @@ function stopIfSpent() {
 
 function takeTask() {
   if (!state.playing || state.pendingAdvance) return;
-  const outcome = calculateOutcome(state.person, state.task);
+  const outcome = takeOutcome(state.person, state.task);
   state.score += outcome.delta;
   state.tasksLeft -= 1;
   state.pendingKey = null;
@@ -519,6 +686,8 @@ window.virtualWorld = {
   finishGame,
   reveal,
   revealAll,
+  playManeuvers,
+  activeLevels,
   takeTask,
   refuseTask,
   render,
