@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Именные карты</title>
+  <link rel="stylesheet" href="virtual-world.css?v=13">
+  <link rel="stylesheet" href="named-cards.css?v=3">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <h1>Именные карты</h1>
+      <p class="named-lead">Создайте карту человека, задачи или сообщества и дайте ей имя. Потом её можно поставить в любую из четырёх игр. Клик по клетке меняет её по кругу: сильный, средний, слабый. У человека красный квадратик слева от строки значит, что правило строки нарушено.</p>
+    </header>
+
+    <div class="named-create">
+      <div class="named-types">
+        <button type="button" data-card-type="person" class="is-on">Человек</button>
+        <button type="button" data-card-type="task">Задача</button>
+        <button type="button" data-card-type="community">Сообщество</button>
+      </div>
+      <div class="named-board">
+        <div id="draft-card" class="card"></div>
+        <aside class="filling-side">
+          <p class="filling-kicker">Заполняем</p>
+          <p id="filling" class="filling filling-person">Человек</p>
+          <label>Имя
+            <input id="card-name" type="text" maxlength="40" autocomplete="off">
+          </label>
+          <div class="named-actions">
+            <button id="save-card" type="button">Сохранить</button>
+          </div>
+          <p id="save-note" class="save-note" hidden></p>
+        </aside>
+      </div>
+    </div>
+
+    <ul id="saved-cards" class="saved-list"></ul>
+
+    <p class="back">
+      <a href="virtual-world.html">Человек и задача</a>
+      <a href="virtual-world-community.html">Человек и сообщество</a>
+      <a href="virtual-world-person.html">Человек и человек</a>
+      <a href="team.html">Комплектование команды</a>
+    </p>
+  </div>
+  <script src="virtual-world.js?v=24"></script>
+  <script src="named-cards.js?v=5"></script>
+</body>
+</html>

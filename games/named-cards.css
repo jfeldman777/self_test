@@ -1,0 +1,120 @@
+.named-lead { margin: 8px 0 0; }
+
+.named-types,
+.named-actions,
+.saved-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.named-types { margin-top: 16px; }
+
+.named-types button,
+.named-actions button,
+.saved-head button {
+  border: 0;
+  border-radius: 8px;
+  background: #2c4a4a;
+  color: var(--on-dark);
+  font: inherit;
+  font-weight: 650;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.named-types button.is-on { outline: 2px solid #1c1915; }
+
+.named-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  gap: 16px;
+  align-items: start;
+}
+
+.filling-kicker {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.filling {
+  margin: 0 0 12px;
+  padding: 16px 10px;
+  border-radius: 12px;
+  font-size: 1.35rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.filling-person { background: var(--strong); color: var(--on-dark); }
+.filling-task { background: var(--required); color: var(--on-dark); }
+.filling-community { background: var(--group); color: var(--on-dark); }
+
+.named-create label {
+  display: block;
+  margin: 12px 0;
+  font-weight: 700;
+}
+
+.named-create input {
+  display: block;
+  width: min(100%, 22rem);
+  margin-top: 4px;
+  font: inherit;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.named-actions { margin: 12px 0; }
+
+.save-note { margin: 0 0 8px; color: var(--muted); }
+
+.saved-list {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.saved-card { margin: 0 0 14px; }
+
+.saved-card .card { margin-top: 8px; }
+
+.named-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.card.editable .cell { cursor: pointer; }
+
+.row-name.row-broken {
+  margin-top: 10px;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #b42318;
+  color: #fff;
+}
+
+.named-pick select,
+.named-select {
+  font: inherit;
+  max-width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}

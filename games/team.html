@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Комплектование команды</title>
-  <link rel="stylesheet" href="virtual-world.css?v=11">
-  <link rel="stylesheet" href="team.css?v=10">
+  <link rel="stylesheet" href="virtual-world.css?v=12">
+  <link rel="stylesheet" href="team.css?v=11">
 </head>
 <body>
   <div class="app">
@@ -25,6 +25,7 @@
         </button>
         <p id="people-empty" class="pile-empty" hidden>Людей пока нет</p>
         <div class="pile-actions">
+          <select id="named-person" class="named-select"><option value="">случайный</option></select>
           <button id="drop-person" type="button">Сбросить</button>
           <button id="cycle-person" type="button">По кругу</button>
           <button id="invite-person" type="button">Пригласить</button>
@@ -37,6 +38,7 @@
         </button>
         <p id="tasks-empty" class="pile-empty">Задач пока нет</p>
         <div class="pile-actions">
+          <select id="named-task" class="named-select"><option value="">случайная</option></select>
           <button id="drop-task" type="button">Сбросить</button>
           <button id="cycle-task" type="button">По кругу</button>
           <button id="invite-task" type="button">Пригласить</button>
@@ -69,7 +71,7 @@
       <h3>Правила</h3>
       <p>Слева стопка людей, справа стопка задач. Сначала слева один случайный человек. Все клетки открыты.</p>
       <p>У каждой карты имя: большие латинские буквы A, B, C. Когда буквы кончаются, имена становятся из двух букв: AA, AB, и дальше так же. Сверху написано имя видимой карты и сколько их в стопке: человек B из 3, задача A из 2.</p>
-      <p>Пригласить слева кладёт нового человека наверх левой стопки. Пригласить справа кладёт новую задачу наверх правой.</p>
+      <p>Пригласить слева кладёт нового человека наверх левой стопки. Пригласить справа кладёт новую задачу наверх правой. Если в списке выбрана именная карта, приглашается она.</p>
       <p>Сбросить снимает карту, которая лежит сверху. По кругу уводит верхнюю вниз и показывает следующую. То же делает клик по стопке.</p>
       <p>Когда слева и справа видны карты, под ними написано, сколько очков дало бы взятие: сильный слева и слабый справа −4, оба сильные +10, слабый слева и сильный справа −2.</p>
       <p>Если результат пары больше нуля, кнопка «Назначить» убирает эту пару из стопок. Внизу она записана так: (человек L, задача B, результат 22). Клик по тройке отменяет назначение, карты возвращаются наверх. «Объяснить» показывает, из каких клеток сложился результат. Суммарный результат назначенных пар написан числом.</p>
@@ -77,9 +79,13 @@
       <button id="team-popup-close" type="button">Закрыть</button>
     </dialog>
 
-    <p class="back"><a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a></p>
+    <p class="back">
+      <a href="named-cards.html">Именные карты</a>
+      <a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a>
+    </p>
   </div>
-  <script src="virtual-world.js?v=21"></script>
-  <script src="team.js?v=13"></script>
+  <script src="virtual-world.js?v=22"></script>
+  <script src="named-cards.js?v=1"></script>
+  <script src="team.js?v=14"></script>
 </body>
 </html>

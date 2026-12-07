@@ -11,6 +11,9 @@
   --required: #a56b12;
   --allowed: #f3e2b8;
   --forbidden: #ffffff;
+  --group: #3d4c9a;
+  --group-mid: #d9def5;
+  --group-weak: #f4f2fb;
   --on-dark: #fffdf9;
 }
 
@@ -227,6 +230,9 @@ body {
 .task-card .cell.v1 { background: var(--required); color: var(--on-dark); }
 .task-card .cell.v0 { background: var(--allowed); color: var(--ink); }
 .task-card .cell.vm { background: var(--forbidden); color: var(--ink); }
+.community-card .cell.v1 { background: var(--group); color: var(--on-dark); }
+.community-card .cell.v0 { background: var(--group-mid); color: var(--ink); }
+.community-card .cell.vm { background: var(--group-weak); color: var(--ink); }
 
 .reveal-btn {
   position: absolute;
@@ -368,4 +374,24 @@ body {
       "title games score action"
       "title games note action";
   }
+}
+
+.named-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.named-pick select {
+  font: inherit;
+  max-width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
 }

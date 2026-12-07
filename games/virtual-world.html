@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Виртуальный мир</title>
-  <link rel="stylesheet" href="virtual-world.css?v=11">
+  <link rel="stylesheet" href="virtual-world.css?v=12">
 </head>
 <body>
   <div class="app">
@@ -24,11 +24,17 @@
 
     <div class="board">
       <section class="card-wrap">
-        <h2>Человек</h2>
+        <h2 id="person-title">Человек</h2>
+        <label class="named-pick">Именная
+          <select id="person-named"><option value="">случайная</option></select>
+        </label>
         <div id="person-card" class="card"></div>
       </section>
       <section class="card-wrap">
         <h2 id="task-title">Задача</h2>
+        <label class="named-pick">Именная
+          <select id="right-named"><option value="">случайная</option></select>
+        </label>
         <div id="task-card" class="card"></div>
         <p id="task-hint" class="task-hint" hidden>Кликни, чтобы увидеть клетку</p>
       </section>
@@ -53,11 +59,13 @@
     </dialog>
 
     <p class="back">
+      <a href="named-cards.html">Именные карты</a>
       <a href="virtual-world-community.html">Человек и сообщество</a>
       <a href="virtual-world-person.html">Человек и человек</a>
       <a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a>
     </p>
   </div>
-  <script src="virtual-world.js?v=16"></script>
+  <script src="named-cards.js?v=1"></script>
+  <script src="virtual-world.js?v=22"></script>
 </body>
 </html>

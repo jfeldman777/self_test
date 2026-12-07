@@ -239,14 +239,57 @@ function restart() {
   render();
 }
 
+function takeStored(card, kind) {
+  const number = kind === "person" ? (personNumber += 1) : (taskNumber += 1);
+  const values = {};
+  vw.CELLS.forEach((cell) => {
+    const value = card.values[cell.key];
+    values[cell.key] = value === 1 || value === 0 || value === -1 ? value : 0;
+  });
+  return { values, number, name: card.name };
+}
+
+function storedCard(selectId) {
+  const select = document.getElementById(selectId);
+  if (!select || !window.namedCards || !select.value) return null;
+  const card = window.namedCards.get(select.value);
+  select.value = "";
+  return card;
+}
+
+function fillTeamNamed(select, type, blank) {
+  if (!select || !window.namedCards) return;
+  const current = select.value;
+  select.replaceChildren();
+  const empty = document.createElement("option");
+  empty.value = "";
+  empty.textContent = blank;
+  select.appendChild(empty);
+  window.namedCards.list(type).forEach((card) => {
+    const option = document.createElement("option");
+    option.value = card.id;
+    option.textContent = card.name;
+    select.appendChild(option);
+  });
+  if ([...select.options].some((option) => option.value === current)) select.value = current;
+}
+
 document.getElementById("invite-person").addEventListener("click", () => {
-  invite(state.people, takePerson());
+  const card = storedCard("named-person");
+  invite(state.people, card ? takeStored(card, "person") : takePerson());
   render();
 });
 document.getElementById("invite-task").addEventListener("click", () => {
-  invite(state.tasks, takeTask());
+  const card = storedCard("named-task");
+  invite(state.tasks, card ? takeStored(card, "task") : takeTask());
   render();
 });
+const namedPerson = document.getElementById("named-person");
+const namedTask = document.getElementById("named-task");
+fillTeamNamed(namedPerson, "person", "случайный");
+fillTeamNamed(namedTask, "task", "случайная");
+namedPerson.addEventListener("focus", () => fillTeamNamed(namedPerson, "person", "случайный"));
+namedTask.addEventListener("focus", () => fillTeamNamed(namedTask, "task", "случайная"));
 document.getElementById("drop-person").addEventListener("click", () => {
   discard(state.people);
   render();

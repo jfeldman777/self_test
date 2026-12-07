@@ -249,15 +249,18 @@ function generatePerson() {
   return values;
 }
 
-function generateRight() {
-  if (SERIES.maneuvers) return generatePerson();
+function generateCommunityValues() {
   const values = {};
   CELLS.forEach((cell) => {
-    values[cell.key] = SERIES.levelsOnly && !isLevel(cell)
-      ? 0
-      : [1, 0, -1][Math.floor(Math.random() * 3)];
+    values[cell.key] = isLevel(cell) ? [1, 0, -1][Math.floor(Math.random() * 3)] : 0;
   });
   return values;
+}
+
+function generateRight() {
+  if (SERIES.maneuvers) return generatePerson();
+  if (SERIES.levelsOnly) return generateCommunityValues();
+  return generateTaskValues();
 }
 
 function freshRevealed() {
@@ -474,7 +477,9 @@ const state = {
   ...loadMeta(),
   playing: false,
   person: null,
+  personName: "",
   task: null,
+  taskName: "",
   taskNumber: 0,
   revealed: {},
   pendingKey: null,
@@ -493,14 +498,16 @@ function valueClass(value, hidden) {
 }
 
 function paintCard(root, values, mode, conceal) {
+  const hides = mode === "task" || mode === "community";
   root.classList.toggle("task-card", mode === "task");
+  root.classList.toggle("community-card", mode === "community");
   root.innerHTML = ROWS.map((row) => {
     const cells = row.cells.map(([id]) => {
       const key = row.id + "-" + id;
       const cell = CELLS.find((item) => item.key === key);
-      const hidden = conceal && mode === "task" && !state.revealed[key];
+      const hidden = conceal && hides && !state.revealed[key];
       const caption = `<span class="caption">${cell.label}</span>`;
-      const face = conceal && mode === "task" && state.playing && hidden
+      const face = conceal && hides && state.playing && hidden
         ? `<button type="button" class="face" data-key="${key}">${cell.icon}${caption}</button>`
         : `<div class="face">${cell.icon}${caption}</div>`;
       return `<div class="cell ${valueClass(values[key], hidden)}">${face}</div>`;
@@ -536,12 +543,18 @@ function render() {
   toggle.textContent = state.playing ? "Завершить игру" : "Начать игру";
   toggle.disabled = false;
 
-  document.getElementById("task-title").textContent = state.playing ? SERIES.rightNumber(state.taskNumber) : SERIES.rightTitle;
+  const personTitle = document.getElementById("person-title");
+  if (personTitle) personTitle.textContent = state.personName ? "Человек: " + state.personName : "Человек";
+  document.getElementById("task-title").textContent = !state.playing
+    ? SERIES.rightTitle
+    : (state.taskName || SERIES.rightNumber(state.taskNumber));
+  const rightNamed = document.getElementById("right-named");
+  if (rightNamed) rightNamed.disabled = Boolean(state.playing && state.spentThisTask > 0);
   document.getElementById("task-hint").hidden = !state.playing;
   document.getElementById("person-card").innerHTML = state.person ? "" : "<p class=\"status\">Паспорт появится в начале игры.</p>";
   document.getElementById("task-card").innerHTML = state.task ? "" : "<p class=\"status\">" + SERIES.rightEmpty + "</p>";
   if (state.person) renderCard(document.getElementById("person-card"), state.person, "person");
-  if (state.task) renderCard(document.getElementById("task-card"), state.task, "task");
+  if (state.task) renderCard(document.getElementById("task-card"), state.task, SERIES.levelsOnly ? "community" : "task");
 
   const busy = Boolean(state.pendingAdvance);
   const hiddenLeft = Boolean(state.task) && CELLS.some((cell) => !state.revealed[cell.key]);
@@ -559,10 +572,9 @@ function startGame() {
   state.openedThisTask = 0;
   state.spentThisTask = 0;
   state.playing = true;
-  state.person = generatePerson();
+  dealPerson();
   state.taskNumber = 1;
-  state.task = generateRight();
-  state.revealed = freshRevealed();
+  dealRight();
   state.pendingKey = null;
   saveMeta();
   render();
@@ -572,7 +584,9 @@ function finishGame() {
   state.pendingAdvance = null;
   state.playing = false;
   state.person = null;
+  state.personName = "";
   state.task = null;
+  state.taskName = "";
   state.pendingKey = null;
   state.revealed = {};
   state.score = SETTINGS.startScore;
@@ -603,10 +617,49 @@ function reveal(key) {
   if (!stopIfSpent()) render();
 }
 
+function copyCardValues(values) {
+  const copy = {};
+  CELLS.forEach((cell) => {
+    const value = values ? values[cell.key] : 0;
+    copy[cell.key] = value === 1 || value === 0 || value === -1 ? value : 0;
+  });
+  return copy;
+}
+
+function chosenNamed(selectId) {
+  const select = document.getElementById(selectId);
+  if (!select || !window.namedCards || !select.value) return null;
+  return window.namedCards.get(select.value);
+}
+
+function dealPerson() {
+  const card = chosenNamed("person-named");
+  if (!card) {
+    state.person = generatePerson();
+    state.personName = "";
+    return;
+  }
+  state.person = copyCardValues(card.values);
+  state.personName = card.name;
+}
+
+function dealRight() {
+  const select = document.getElementById("right-named");
+  const card = chosenNamed("right-named");
+  if (!card) {
+    state.task = generateRight();
+    state.taskName = "";
+  } else {
+    state.task = copyCardValues(card.values);
+    state.taskName = card.name;
+    if (select) select.value = "";
+  }
+  state.revealed = freshRevealed();
+}
+
 function nextTask() {
   state.taskNumber += 1;
-  state.task = generateRight();
-  state.revealed = freshRevealed();
+  dealRight();
   state.pendingKey = null;
   state.openedThisTask = 0;
   state.spentThisTask = 0;
@@ -662,7 +715,9 @@ function stopIfSpent() {
   if (state.score > 0 && state.tasksLeft > 0) return false;
   state.playing = false;
   state.person = null;
+  state.personName = "";
   state.task = null;
+  state.taskName = "";
   state.pendingKey = null;
   state.revealed = {};
   const lines = state.explanation.lines.concat(endReasons());
@@ -745,11 +800,54 @@ const refuseButton = document.getElementById("refuse-task");
 if (refuseButton) refuseButton.addEventListener("click", refuseTask);
 const revealAllButton = document.getElementById("reveal-all");
 if (revealAllButton) revealAllButton.addEventListener("click", revealAll);
+function fillNamedSelect(select, type) {
+  if (!select || !window.namedCards) return;
+  const current = select.value;
+  select.replaceChildren();
+  const blank = document.createElement("option");
+  blank.value = "";
+  blank.textContent = "случайная";
+  select.appendChild(blank);
+  window.namedCards.list(type).forEach((card) => {
+    const option = document.createElement("option");
+    option.value = card.id;
+    option.textContent = card.name;
+    select.appendChild(option);
+  });
+  if ([...select.options].some((option) => option.value === current)) select.value = current;
+}
+
+const RIGHT_NAMED_TYPE = SERIES.maneuvers ? "person" : SERIES.levelsOnly ? "community" : "task";
+const personNamed = document.getElementById("person-named");
+const rightNamedSelect = document.getElementById("right-named");
+fillNamedSelect(personNamed, "person");
+fillNamedSelect(rightNamedSelect, RIGHT_NAMED_TYPE);
+if (personNamed) {
+  personNamed.addEventListener("focus", () => fillNamedSelect(personNamed, "person"));
+  personNamed.addEventListener("change", () => {
+    if (!state.playing || state.pendingAdvance || !personNamed.value) return;
+    dealPerson();
+    render();
+  });
+}
+if (rightNamedSelect) {
+  rightNamedSelect.addEventListener("focus", () => fillNamedSelect(rightNamedSelect, RIGHT_NAMED_TYPE));
+  rightNamedSelect.addEventListener("change", () => {
+    if (!state.playing || state.pendingAdvance || state.spentThisTask > 0 || !rightNamedSelect.value) return;
+    dealRight();
+    state.pendingKey = null;
+    state.openedThisTask = 0;
+    state.scoreNote = "";
+    state.explanation = null;
+    render();
+  });
+}
 if (gameToggle) render();
 
 window.virtualWorld = {
   generatePerson,
   generateTaskValues,
+  generateCommunityValues,
   renderOpenCard,
   CELLS,
   calculateOutcome,
