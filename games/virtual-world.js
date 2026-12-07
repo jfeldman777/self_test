@@ -395,6 +395,51 @@ function playManeuvers(levelsA, levelsB) {
   };
 }
 
+function personPairReport(left, right) {
+  const strongWeak = [];
+  const strongStrong = [];
+  const weakStrong = [];
+  CELLS.forEach((cell) => {
+    if (isLevel(cell)) return;
+    const a = left[cell.key];
+    const b = right[cell.key];
+    if (a === 1 && b === -1) strongWeak.push(cell);
+    else if (a === 1 && b === 1) strongStrong.push(cell);
+    else if (a === -1 && b === 1) weakStrong.push(cell);
+  });
+  const upper = strongWeak.length * -SETTINGS.strongWeakPenalty
+    + strongStrong.length * SETTINGS.strongStrongReward
+    + weakStrong.length * -SETTINGS.weakStrongPenalty;
+  const lines = ["Выше уровней — как в задаче."];
+  if (strongWeak.length) {
+    lines.push("Сильный слева, слабый справа (−" + SETTINGS.strongWeakPenalty + "): " + strongWeak.map(pairName).join(", ") + ".");
+  }
+  if (strongStrong.length) {
+    lines.push("Сильный слева, сильный справа (+" + SETTINGS.strongStrongReward + "): " + strongStrong.map(pairName).join(", ") + ".");
+  }
+  if (weakStrong.length) {
+    lines.push("Слабый слева, сильный справа (−" + SETTINGS.weakStrongPenalty + "): " + weakStrong.map(pairName).join(", ") + ".");
+  }
+  if (!strongWeak.length && !strongStrong.length && !weakStrong.length) lines.push("Таких пар нет.");
+  const levelsA = activeLevels(left);
+  const levelsB = activeLevels(right);
+  let maneuversTotal = 0;
+  if (levelsA.length && levelsB.length) {
+    const maneuvers = playManeuvers(levelsA, levelsB);
+    maneuversTotal = maneuvers.totalA;
+    lines.push("Уровни — восемь партий, как в игре «Маневры».");
+    lines.push.apply(lines, maneuvers.lines);
+    lines.push("Маневры левому: " + signedCoins(maneuversTotal) + ".");
+  }
+  const delta = upper + maneuversTotal;
+  lines.push("Итого: " + signedCoins(delta) + ".");
+  return { delta, lines };
+}
+
+function personPairDelta(left, right) {
+  return personPairReport(left, right).delta;
+}
+
 function takeOutcome(person, other) {
   const upper = calculateOutcome(person, other);
   if (!SERIES.maneuvers) return upper;
@@ -715,6 +760,8 @@ window.virtualWorld = {
   revealAll,
   playManeuvers,
   activeLevels,
+  personPairDelta,
+  personPairReport,
   takeTask,
   refuseTask,
   render,

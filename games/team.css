@@ -95,6 +95,13 @@
 
 #assigned-wrap { margin-top: 18px; }
 
+.cooperation-line { margin-top: 8px; }
+
+#team-explain {
+  max-height: min(80vh, 40rem);
+  overflow: auto;
+}
+
 #assigned-list {
   list-style: none;
   margin: 10px 0 0;
@@ -142,8 +149,19 @@
 #team-popup p,
 #team-explain p { margin: 0 0 8px; }
 
+#team-explain-body .explain-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+#team-explain-body .explain-row p { margin: 0; }
+
 #team-popup-close,
-#team-explain-close {
+#team-explain-close,
+#team-explain-body button {
   margin-top: 8px;
   border: 0;
   border-radius: 8px;
