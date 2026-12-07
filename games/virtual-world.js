@@ -447,21 +447,37 @@ function valueClass(value, hidden) {
   return "vm";
 }
 
-function renderCard(root, values, mode) {
+function paintCard(root, values, mode, conceal) {
   root.classList.toggle("task-card", mode === "task");
   root.innerHTML = ROWS.map((row) => {
     const cells = row.cells.map(([id]) => {
       const key = row.id + "-" + id;
       const cell = CELLS.find((item) => item.key === key);
-      const hidden = mode === "task" && !state.revealed[key];
+      const hidden = conceal && mode === "task" && !state.revealed[key];
       const caption = `<span class="caption">${cell.label}</span>`;
-      const face = mode === "task" && state.playing && hidden
+      const face = conceal && mode === "task" && state.playing && hidden
         ? `<button type="button" class="face" data-key="${key}">${cell.icon}${caption}</button>`
         : `<div class="face">${cell.icon}${caption}</div>`;
       return `<div class="cell ${valueClass(values[key], hidden)}">${face}</div>`;
     }).join("");
     return `<div class="row"><div class="row-name">${row.name}</div><div class="cells ${row.cells.length === 3 ? "cols-3" : ""}">${cells}</div></div>`;
   }).join("");
+}
+
+function renderCard(root, values, mode) {
+  paintCard(root, values, mode, true);
+}
+
+function renderOpenCard(root, values, mode) {
+  paintCard(root, values, mode, false);
+}
+
+function generateTaskValues() {
+  const values = {};
+  CELLS.forEach((cell) => {
+    values[cell.key] = [1, 0, -1][Math.floor(Math.random() * 3)];
+  });
+  return values;
 }
 
 function render() {
@@ -644,41 +660,52 @@ function closePopup() {
   if (popup.open) popup.close();
 }
 
-document.getElementById("game-toggle").addEventListener("click", () => {
+const gameToggle = document.getElementById("game-toggle");
+if (gameToggle) gameToggle.addEventListener("click", () => {
   if (state.pendingAdvance) return;
   if (state.playing) finishGame();
   else startGame();
 });
 
-document.getElementById("help-button").addEventListener("click", () => {
+const helpButton = document.getElementById("help-button");
+if (helpButton) helpButton.addEventListener("click", () => {
   if (state.pendingAdvance) return;
   openPopup("Правила", SERIES.rules);
 });
 
-document.getElementById("explain-button").addEventListener("click", () => {
+const explainButton = document.getElementById("explain-button");
+if (explainButton) explainButton.addEventListener("click", () => {
   if (!state.explanation) return;
   openPopup(state.explanation.title, state.explanation.lines);
 });
 
-document.getElementById("popup-close").addEventListener("click", closePopup);
-document.getElementById("popup").addEventListener("cancel", (event) => {
+const popupClose = document.getElementById("popup-close");
+const popup = document.getElementById("popup");
+if (popupClose) popupClose.addEventListener("click", closePopup);
+if (popup) popup.addEventListener("cancel", (event) => {
   event.preventDefault();
   closePopup();
 });
 
-document.getElementById("task-card").addEventListener("click", (event) => {
+const taskCard = document.getElementById("task-card");
+if (taskCard) taskCard.addEventListener("click", (event) => {
   const face = event.target.closest("[data-key]");
   if (!face || !state.playing || state.revealed[face.dataset.key]) return;
   reveal(face.dataset.key);
 });
 
-document.getElementById("take-task").addEventListener("click", takeTask);
-document.getElementById("refuse-task").addEventListener("click", refuseTask);
-document.getElementById("reveal-all").addEventListener("click", revealAll);
-render();
+const takeButton = document.getElementById("take-task");
+if (takeButton) takeButton.addEventListener("click", takeTask);
+const refuseButton = document.getElementById("refuse-task");
+if (refuseButton) refuseButton.addEventListener("click", refuseTask);
+const revealAllButton = document.getElementById("reveal-all");
+if (revealAllButton) revealAllButton.addEventListener("click", revealAll);
+if (gameToggle) render();
 
 window.virtualWorld = {
   generatePerson,
+  generateTaskValues,
+  renderOpenCard,
   CELLS,
   calculateOutcome,
   SETTINGS,

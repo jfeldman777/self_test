@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Комплектование команды</title>
+  <link rel="stylesheet" href="virtual-world.css?v=11">
+  <link rel="stylesheet" href="team.css?v=8">
+</head>
+<body>
+  <div class="app">
+    <header class="top team-top">
+      <div class="title-line">
+        <h1>Комплектование команды</h1>
+        <button id="team-help" class="help-button" type="button" aria-label="Правила">?</button>
+      </div>
+      <button id="team-restart" type="button">Заново</button>
+    </header>
+
+    <div class="piles">
+      <section class="pile-wrap">
+        <h2 id="people-label">человек 1 из 1</h2>
+        <button id="people-pile" class="pile" type="button">
+          <div id="people-card" class="card"></div>
+        </button>
+        <p id="people-empty" class="pile-empty" hidden>Людей пока нет</p>
+        <div class="pile-actions">
+          <button id="drop-person" type="button">Сбросить</button>
+          <button id="cycle-person" type="button">По кругу</button>
+          <button id="invite-person" type="button">Пригласить</button>
+        </div>
+      </section>
+      <section class="pile-wrap">
+        <h2 id="task-label">Задачи: 0</h2>
+        <button id="tasks-pile" class="pile" type="button">
+          <div id="tasks-card" class="card"></div>
+        </button>
+        <p id="tasks-empty" class="pile-empty">Задач пока нет</p>
+        <div class="pile-actions">
+          <button id="drop-task" type="button">Сбросить</button>
+          <button id="cycle-task" type="button">По кругу</button>
+          <button id="invite-task" type="button">Пригласить</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="pair-line">
+      <p id="pair-result" class="pair-result" hidden>результат пары = <span id="pair-score">0</span></p>
+      <button id="assign" type="button" hidden>Назначить</button>
+    </div>
+    <p id="pile-hint" class="task-hint" hidden>Клик по стопке: верхняя карта уходит вниз.</p>
+
+    <section id="assigned-wrap" hidden>
+      <p class="pair-result">суммарный результат = <span id="assigned-total">0</span></p>
+      <ul id="assigned-list"></ul>
+    </section>
+
+    <dialog id="team-explain">
+      <h3 id="team-explain-title">Расчёт</h3>
+      <div id="team-explain-body"></div>
+      <button id="team-explain-close" type="button">Закрыть</button>
+    </dialog>
+
+    <dialog id="team-popup">
+      <h3>Правила</h3>
+      <p>Слева стопка людей, справа стопка задач. Сначала слева один случайный человек. Все клетки открыты.</p>
+      <p>Сверху написано, какая карта видна и сколько их в стопке: человек 2 из 3, задача 1 из 2.</p>
+      <p>Пригласить слева кладёт нового человека наверх левой стопки. Пригласить справа кладёт новую задачу наверх правой.</p>
+      <p>Сбросить снимает карту, которая лежит сверху. По кругу уводит верхнюю вниз и показывает следующую. То же делает клик по стопке.</p>
+      <p>Когда слева и справа видны карты, под ними написано, сколько очков дало бы взятие: сильный слева и слабый справа −4, оба сильные +10, слабый слева и сильный справа −2.</p>
+      <p>Если результат пары больше нуля, кнопка «Назначить» убирает эту пару из стопок. Внизу она записана так: (человек 12, задача 2, результат 22). Клик по тройке отменяет назначение, карты возвращаются наверх. «Объяснить» показывает, из каких клеток сложился результат. Суммарный результат назначенных пар написан числом.</p>
+      <button id="team-popup-close" type="button">Закрыть</button>
+    </dialog>
+
+    <p class="back"><a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a></p>
+  </div>
+  <script src="virtual-world.js?v=19"></script>
+  <script src="team.js?v=9"></script>
+</body>
+</html>

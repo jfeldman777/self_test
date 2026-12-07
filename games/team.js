@@ -1,0 +1,227 @@
+(() => {
+const vw = window.virtualWorld;
+
+let personNumber = 0;
+let taskNumber = 0;
+
+function takePerson() {
+  personNumber += 1;
+  return { values: vw.generatePerson(), number: personNumber };
+}
+
+function takeTask() {
+  taskNumber += 1;
+  return { values: vw.generateTaskValues(), number: taskNumber };
+}
+
+const state = {
+  people: [takePerson()],
+  tasks: [],
+  assigned: [],
+};
+
+function cycle(list) {
+  if (list.length < 2) return;
+  list.push(list.shift());
+}
+
+function invite(list, values) {
+  list.unshift(values);
+}
+
+function discard(list) {
+  if (!list.length) return;
+  list.shift();
+}
+
+function place(list) {
+  const top = list[0].number;
+  return list.filter((card) => card.number <= top).length;
+}
+
+function renderPile(card, empty, button, drop, around, label, noun, emptyTitle, list, mode) {
+  const hasCards = list.length > 0;
+  card.hidden = !hasCards;
+  empty.hidden = hasCards;
+  button.classList.toggle("can-cycle", list.length > 1);
+  drop.disabled = !hasCards;
+  around.disabled = list.length < 2;
+  label.textContent = hasCards
+    ? noun + " " + place(list) + " из " + list.length
+    : emptyTitle;
+  if (hasCards) vw.renderOpenCard(card, list[0].values, mode);
+}
+
+function render() {
+  renderPile(
+    document.getElementById("people-card"),
+    document.getElementById("people-empty"),
+    document.getElementById("people-pile"),
+    document.getElementById("drop-person"),
+    document.getElementById("cycle-person"),
+    document.getElementById("people-label"),
+    "человек",
+    "Люди: 0",
+    state.people,
+    "person"
+  );
+  renderPile(
+    document.getElementById("tasks-card"),
+    document.getElementById("tasks-empty"),
+    document.getElementById("tasks-pile"),
+    document.getElementById("drop-task"),
+    document.getElementById("cycle-task"),
+    document.getElementById("task-label"),
+    "задача",
+    "Задачи: 0",
+    state.tasks,
+    "task"
+  );
+  document.getElementById("pile-hint").hidden = state.people.length < 2 && state.tasks.length < 2;
+  const both = state.people.length > 0 && state.tasks.length > 0;
+  const delta = both
+    ? vw.calculateOutcome(state.people[0].values, state.tasks[0].values).delta
+    : null;
+  const result = document.getElementById("pair-result");
+  result.hidden = !both;
+  const assignButton = document.getElementById("assign");
+  assignButton.hidden = !both;
+  assignButton.disabled = delta === null || delta <= 0;
+  if (both) document.getElementById("pair-score").textContent = String(delta);
+  renderAssigned();
+}
+
+function renderAssigned() {
+  const wrap = document.getElementById("assigned-wrap");
+  const list = document.getElementById("assigned-list");
+  wrap.hidden = state.assigned.length === 0;
+  const total = state.assigned.reduce((sum, item) => sum + item.delta, 0);
+  document.getElementById("assigned-total").textContent = String(total);
+  list.replaceChildren();
+  state.assigned.forEach((item, index) => {
+    const row = document.createElement("li");
+    row.className = "assigned-row";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.index = String(index);
+    button.textContent = "(человек " + item.person.number + ", задача " + item.task.number + ", результат " + item.delta + ")";
+    const explain = document.createElement("button");
+    explain.type = "button";
+    explain.dataset.explain = String(index);
+    explain.textContent = "Объяснить";
+    row.append(button, explain);
+    list.appendChild(row);
+  });
+}
+
+function assignPair() {
+  if (!state.people.length || !state.tasks.length) return;
+  const delta = vw.calculateOutcome(state.people[0].values, state.tasks[0].values).delta;
+  if (delta <= 0) return;
+  state.assigned.push({
+    person: state.people.shift(),
+    task: state.tasks.shift(),
+    delta,
+  });
+  render();
+}
+
+function explainAssignment(index) {
+  const item = state.assigned[index];
+  if (!item) return;
+  const outcome = vw.calculateOutcome(item.person.values, item.task.values);
+  document.getElementById("team-explain-title").textContent =
+    "человек " + item.person.number + ", задача " + item.task.number;
+  const body = document.getElementById("team-explain-body");
+  body.replaceChildren();
+  outcome.lines
+    .filter((line) => line.indexOf("Серые клетки") !== 0)
+    .forEach((line) => {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = line;
+      body.appendChild(paragraph);
+    });
+  const dialog = document.getElementById("team-explain");
+  if (!dialog.open) dialog.showModal();
+}
+
+function cancelAssignment(index) {
+  const item = state.assigned[index];
+  if (!item) return;
+  state.assigned.splice(index, 1);
+  state.people.unshift(item.person);
+  state.tasks.unshift(item.task);
+  render();
+}
+
+function restart() {
+  personNumber = 0;
+  taskNumber = 0;
+  state.people = [takePerson()];
+  state.tasks = [];
+  state.assigned = [];
+  render();
+}
+
+document.getElementById("invite-person").addEventListener("click", () => {
+  invite(state.people, takePerson());
+  render();
+});
+document.getElementById("invite-task").addEventListener("click", () => {
+  invite(state.tasks, takeTask());
+  render();
+});
+document.getElementById("drop-person").addEventListener("click", () => {
+  discard(state.people);
+  render();
+});
+document.getElementById("drop-task").addEventListener("click", () => {
+  discard(state.tasks);
+  render();
+});
+document.getElementById("cycle-person").addEventListener("click", () => {
+  cycle(state.people);
+  render();
+});
+document.getElementById("cycle-task").addEventListener("click", () => {
+  cycle(state.tasks);
+  render();
+});
+document.getElementById("assign").addEventListener("click", assignPair);
+document.getElementById("assigned-list").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.explain !== undefined) {
+    explainAssignment(Number(button.dataset.explain));
+    return;
+  }
+  cancelAssignment(Number(button.dataset.index));
+});
+const teamExplain = document.getElementById("team-explain");
+document.getElementById("team-explain-close").addEventListener("click", () => teamExplain.close());
+teamExplain.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  teamExplain.close();
+});
+document.getElementById("team-restart").addEventListener("click", restart);
+document.getElementById("people-pile").addEventListener("click", () => {
+  cycle(state.people);
+  render();
+});
+document.getElementById("tasks-pile").addEventListener("click", () => {
+  cycle(state.tasks);
+  render();
+});
+
+const teamPopup = document.getElementById("team-popup");
+document.getElementById("team-help").addEventListener("click", () => {
+  if (!teamPopup.open) teamPopup.showModal();
+});
+document.getElementById("team-popup-close").addEventListener("click", () => teamPopup.close());
+teamPopup.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  teamPopup.close();
+});
+
+render();
+})();

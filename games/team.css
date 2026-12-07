@@ -1,0 +1,157 @@
+.team-top {
+  grid-template-areas:
+    "title title"
+    "action action";
+}
+
+#team-restart { grid-area: action; justify-self: start; }
+
+.pile-wrap h2 {
+  margin: 16px 0 8px;
+  font-size: 1.05rem;
+}
+
+.pile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pile-actions button {
+  border: 0;
+  border-radius: 8px;
+  background: #2c4a4a;
+  color: var(--on-dark);
+  font: inherit;
+  font-weight: 650;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.pile-actions button:disabled {
+  background: #b7b1a8;
+  cursor: default;
+}
+
+.pile {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.pile.can-cycle {
+  cursor: pointer;
+}
+
+.pile.can-cycle .card {
+  box-shadow: 7px 7px 0 #e4dccf, 14px 14px 0 #d9d0c2;
+}
+
+.pile .card { width: 100%; }
+
+.pile-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.pair-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pair-result {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+#assign,
+#assigned-list button {
+  border: 0;
+  border-radius: 8px;
+  background: #2c4a4a;
+  color: var(--on-dark);
+  font: inherit;
+  font-weight: 650;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+#assign:disabled {
+  background: #b7b1a8;
+  cursor: default;
+}
+
+#assigned-wrap { margin-top: 18px; }
+
+#assigned-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.assigned-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#assigned-list button { text-align: left; }
+
+.piles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+#team-popup,
+#team-explain {
+  border: 0;
+  border-radius: 12px;
+  padding: 18px 18px 16px;
+  max-width: min(28rem, calc(100vw - 32px));
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(28, 25, 21, 0.2);
+}
+
+#team-popup::backdrop,
+#team-explain::backdrop { background: rgba(28, 25, 21, 0.35); }
+
+#team-popup h3,
+#team-explain h3 { margin: 0 0 10px; }
+
+#team-popup p,
+#team-explain p { margin: 0 0 8px; }
+
+#team-popup-close,
+#team-explain-close {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #2c4a4a;
+  color: var(--on-dark);
+  font: inherit;
+  font-weight: 650;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
