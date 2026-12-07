@@ -48,7 +48,7 @@ const SERIES = SERIES_ID === "community"
       "Слева и справа паспорта заполняются как у человека. Клетки выше уровней сравниваются как в задаче, в том числе серые.",
       "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
       "Уровни — восемь партий, как в игре «Маневры». У каждого четыре доступных уровня: сильные и средние.",
-      "Когда партии сыграны, кооперация даёт младшему +4 и старшему +5. Война даёт младшему +2 и старшему −100.",
+      "Когда партии сыграны, кооперация даёт младшему +4 и старшему +5. Война даёт младшему +2 и старшему −20.",
       "В кошелёк идут очки левого человека. Расчёт делается, только если человека берёте.",
       "Справа все клетки серые. Каждое открытие списывает 1 монету, все сразу — 10. Отказ списывает 1 монету.",
       "Под кошельком видна сумма этих списаний и отказа по текущему человеку.",
@@ -296,7 +296,7 @@ function maneuverPair(prevNum, prevSide, nextNum, nextSide) {
     return { scores, type: "cooperation" };
   }
   scores[juniorSide] = 1;
-  scores[seniorSide] = -100;
+  scores[seniorSide] = -20;
   return { scores, type: "war" };
 }
 
@@ -331,7 +331,7 @@ function settleParty(lastA, lastB) {
     return { type: "cooperation", junior, senior, A: scores.A, B: scores.B };
   }
   scores[junior] = 2;
-  scores[senior] = -100;
+  scores[senior] = -20;
   return { type: "war", junior, senior, A: scores.A, B: scores.B };
 }
 
@@ -356,7 +356,7 @@ function playParty(startNum, startSide, poolA, poolB) {
       last[sideAtMoveIndex(startSide, index)] = move;
     });
     const key = last.A + "," + last.B;
-    if (running.A <= -100 || running.B <= -100) endReason = "war";
+    if (running.A <= -20 || running.B <= -20) endReason = "war";
     else if (last.A != null && last.B != null && seen.has(key)) endReason = "repeat";
     else {
       if (last.A != null && last.B != null) seen.add(key);
@@ -383,7 +383,7 @@ function playManeuvers(levelsA, levelsB) {
       return text + " — кооперация, старший " + elder + ". Младшему +4, старшему +5. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
     }
     if (score.type === "war") {
-      return text + " — война. Младшему +2, старшему −100. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
+      return text + " — война. Младшему +2, старшему −20. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
     }
     return text + " — конкуренция, каждому +2. Левому +" + score.A + ".";
   });
