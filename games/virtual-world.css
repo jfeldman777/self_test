@@ -49,11 +49,21 @@ body {
   padding: 8px 0 10px;
 }
 
+.top:has(#game-toggle) {
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "action title next"
+    "games games games"
+    "score score score"
+    "note note note";
+}
+
 .title-line {
   grid-area: title;
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .title-line h1 {
@@ -103,6 +113,7 @@ body {
 }
 
 #game-toggle,
+#next-card,
 .decisions button,
 .reveal-btn {
   border: 0;
@@ -116,9 +127,17 @@ body {
 
 #game-toggle {
   grid-area: action;
+  justify-self: start;
+  padding: 10px 14px;
+}
+
+#next-card {
+  grid-area: next;
   justify-self: end;
   padding: 10px 14px;
 }
+
+#next-card[hidden] { display: none; }
 
 #game-toggle:disabled,
 .decisions button:disabled,
@@ -227,6 +246,25 @@ body {
 .cell.v0 { background: var(--mid); color: var(--ink); }
 .cell.vm { background: var(--weak); color: var(--ink); }
 .cell.hidden { background: var(--hidden); color: var(--ink); }
+.cell.hint-plus { box-shadow: inset 0 0 0 3px #1b8a3e; }
+.cell.hint-minus { box-shadow: inset 0 0 0 3px #c0392b; }
+.cell .contrib {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: rgba(255, 253, 249, 0.92);
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+.cell.hint-plus .contrib { color: #1b8a3e; }
+.cell.hint-minus .contrib { color: #c0392b; }
+#hint-button.is-on { background: #1b8a3e; }
 .task-card .cell.v1 { background: var(--required); color: var(--on-dark); }
 .task-card .cell.v0 { background: var(--allowed); color: var(--ink); }
 .task-card .cell.vm { background: var(--forbidden); color: var(--ink); }
@@ -277,20 +315,20 @@ body {
 
 .decisions {
   margin-top: 16px;
-  display: grid;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
 .decision-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  display: contents;
 }
 
 .decisions button {
-  padding: 12px 16px;
-  min-width: 11rem;
+  padding: 10px 14px;
+  min-width: 0;
 }
 
 .back {
@@ -341,6 +379,28 @@ body {
 }
 
 @media (max-width: 899px) {
+  .top:has(#game-toggle) {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "action next"
+      "title title"
+      "games games"
+      "score score"
+      "note note";
+  }
+  .cell .contrib { font-size: 1.05rem; padding: 0 2px; }
+  .decisions { flex-wrap: nowrap; align-items: stretch; }
+  .decisions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
   .card { padding: 6px; }
   .row { gap: 4px; margin-bottom: 4px; }
   .row-name { margin-top: 4px; }

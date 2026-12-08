@@ -23,6 +23,8 @@ const SERIES = SERIES_ID === "community"
       "Слева человек, справа сообщество. Сравниваются только уровни, клетки С1 и С2, в том числе серые.",
       "Верхние клетки справа сейчас все средние и уже открыты.",
       "LS, сильный слева и слабый справа: −20. SL, слабый слева и сильный справа: −20. LL, оба сильные: +10.",
+      "Кнопка «Подсказка» рисует рамку на серых клетках с вкладом: зелёную у плюса, красную у минуса.",
+      "После «Взять» или «Отказаться» карта остаётся. На клетках с вкладом рамка и крупное число тем же цветом. «Дальше» открывает следующую карту.",
       "Этот расчёт делается только если сообщество берёте. Отказ списывает 1 монету и пары не считает.",
       "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
       "Под кошельком видна сумма этих списаний и отказа по текущему сообществу.",
@@ -46,6 +48,8 @@ const SERIES = SERIES_ID === "community"
       "LL, оба сильные: +4 левому. LS и SL: −3 левому и −3 правому. В кошелёк входит доля левого.",
       "Уровни — восемь партий, как в игре «Маневры». У каждого четыре доступных уровня: сильные и средние.",
       "Объяснение партии пишется ходом: А1 → А2Б3 | +4+5 кооперация, или А1 → А1Б4 | +2−20 война.",
+      "Кнопка «Подсказка» рисует рамку на серых клетках с вкладом: зелёную у плюса, красную у минуса.",
+      "После «Взять» или «Отказаться» карта остаётся. На клетках с вкладом рамка и крупное число тем же цветом. «Дальше» открывает следующую карту.",
       "В кошелёк идут очки левого человека. Расчёт делается, только если человека берёте.",
       "Справа все клетки серые. Каждое открытие списывает 1 монету, все сразу — 10. Отказ списывает 1 монету.",
       "Под кошельком видна сумма этих списаний и отказа по текущему человеку.",
@@ -65,6 +69,8 @@ const SERIES = SERIES_ID === "community"
     rules: [
       "Слева человек, справа задача. Сравниваются клетки на одном и том же месте, в том числе серые.",
       "LS, сильный слева и слабый справа: −5. LL, оба сильные: +4. SL, слабый слева и сильный справа: −3.",
+      "Кнопка «Подсказка» рисует рамку на серых клетках с вкладом: зелёную у плюса, красную у минуса.",
+      "После «Взять» или «Отказаться» карта остаётся. На клетках с вкладом рамка и крупное число тем же цветом. «Дальше» открывает следующую карту.",
       "Этот расчёт делается только если задачу берёте. Отказ списывает 1 монету и пары не считает.",
       "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
       "Под кошельком видна сумма этих списаний и отказа по текущей задаче.",
@@ -496,6 +502,8 @@ const state = {
   explanation: null,
   openedThisTask: 0,
   spentThisTask: 0,
+  hint: false,
+  review: false,
 };
 
 function valueClass(value, hidden) {
@@ -505,7 +513,26 @@ function valueClass(value, hidden) {
   return "vm";
 }
 
-function paintCard(root, values, mode, conceal) {
+function contribution(key) {
+  if (!state.person || !state.task) return 0;
+  if (!scoredCells().some((cell) => cell.key === key)) return 0;
+  const code = relationCode(state.person[key], state.task[key]);
+  if (!code) return 0;
+  return pairScores(scoreKind())[code];
+}
+
+function hintClass(key, hidden) {
+  const amount = contribution(key);
+  if (!amount) return "";
+  if (!state.review && !(state.hint && hidden)) return "";
+  return amount > 0 ? "hint-plus" : "hint-minus";
+}
+
+function contribText(amount) {
+  return (amount > 0 ? "+" : "−") + Math.abs(amount);
+}
+
+function paintCard(root, values, mode, conceal, markHint) {
   const hides = mode === "task" || mode === "community";
   root.classList.toggle("task-card", mode === "task");
   root.classList.toggle("community-card", mode === "community");
@@ -514,18 +541,21 @@ function paintCard(root, values, mode, conceal) {
       const key = row.id + "-" + id;
       const cell = CELLS.find((item) => item.key === key);
       const hidden = conceal && hides && !state.revealed[key];
+      const amount = markHint ? contribution(key) : 0;
+      const hint = markHint ? hintClass(key, hidden) : "";
+      const badge = markHint && state.review && amount ? `<span class="contrib">${contribText(amount)}</span>` : "";
       const caption = `<span class="caption">${cell.label}</span>`;
-      const face = conceal && hides && state.playing && hidden
+      const face = conceal && hides && state.playing && hidden && !state.review
         ? `<button type="button" class="face" data-key="${key}">${cell.icon}${caption}</button>`
         : `<div class="face">${cell.icon}${caption}</div>`;
-      return `<div class="cell ${valueClass(values[key], hidden)}">${face}</div>`;
+      return `<div class="cell ${valueClass(values[key], hidden)} ${hint}">${face}${badge}</div>`;
     }).join("");
     return `<div class="row"><div class="row-name">${row.name}</div><div class="cells ${row.cells.length === 3 ? "cols-3" : ""}">${cells}</div></div>`;
   }).join("");
 }
 
-function renderCard(root, values, mode) {
-  paintCard(root, values, mode, true);
+function renderCard(root, values, mode, markHint) {
+  paintCard(root, values, mode, true, markHint);
 }
 
 function renderOpenCard(root, values, mode) {
@@ -557,18 +587,32 @@ function render() {
     ? SERIES.rightTitle
     : (state.taskName || SERIES.rightNumber(state.taskNumber));
   const rightNamed = document.getElementById("right-named");
-  if (rightNamed) rightNamed.disabled = Boolean(state.playing && state.spentThisTask > 0);
-  document.getElementById("task-hint").hidden = !state.playing;
+  if (rightNamed) rightNamed.disabled = Boolean(state.playing && (state.spentThisTask > 0 || state.review));
+  const personPick = document.getElementById("person-named");
+  if (personPick) personPick.disabled = state.review;
+  document.getElementById("task-hint").hidden = !state.playing || state.review;
   document.getElementById("person-card").innerHTML = state.person ? "" : "<p class=\"status\">Паспорт появится в начале игры.</p>";
   document.getElementById("task-card").innerHTML = state.task ? "" : "<p class=\"status\">" + SERIES.rightEmpty + "</p>";
   if (state.person) renderCard(document.getElementById("person-card"), state.person, "person");
-  if (state.task) renderCard(document.getElementById("task-card"), state.task, SERIES.levelsOnly ? "community" : "task");
+  if (state.task) {
+    const mode = SERIES.levelsOnly ? "community" : "task";
+    if (state.review) paintCard(document.getElementById("task-card"), state.task, mode, false, true);
+    else renderCard(document.getElementById("task-card"), state.task, mode, state.hint);
+  }
 
-  const busy = Boolean(state.pendingAdvance);
-  const hiddenLeft = Boolean(state.task) && CELLS.some((cell) => !state.revealed[cell.key]);
+  const busy = Boolean(state.pendingAdvance) || state.review;
+  const hiddenLeft = Boolean(state.task) && !state.review && CELLS.some((cell) => !state.revealed[cell.key]);
   document.getElementById("take-task").disabled = !state.playing || busy;
   document.getElementById("refuse-task").disabled = !state.playing || busy;
   document.getElementById("reveal-all").disabled = !state.playing || busy || !hiddenLeft || state.score < SETTINGS.openAllCost;
+  const nextButton = document.getElementById("next-card");
+  if (nextButton) nextButton.hidden = !state.review;
+  const hintButton = document.getElementById("hint-button");
+  if (hintButton) {
+    hintButton.disabled = !state.playing || !state.task || state.review;
+    hintButton.classList.toggle("is-on", state.hint);
+    hintButton.setAttribute("aria-pressed", state.hint ? "true" : "false");
+  }
 }
 
 function startGame() {
@@ -579,6 +623,8 @@ function startGame() {
   state.explanation = null;
   state.openedThisTask = 0;
   state.spentThisTask = 0;
+  state.hint = false;
+  state.review = false;
   state.playing = true;
   dealPerson();
   state.taskNumber = 1;
@@ -603,6 +649,8 @@ function finishGame() {
   state.explanation = null;
   state.openedThisTask = 0;
   state.spentThisTask = 0;
+  state.hint = false;
+  state.review = false;
   saveMeta();
   render();
   const popup = document.getElementById("popup");
@@ -736,20 +784,19 @@ function stopIfSpent() {
 }
 
 function takeTask() {
-  if (!state.playing || state.pendingAdvance) return;
+  if (!state.playing || state.pendingAdvance || state.review) return;
   const outcome = takeOutcome(state.person, state.task);
   state.score += outcome.delta;
   state.tasksLeft -= 1;
   state.pendingKey = null;
   rememberResult(outcome.delta, outcome.title, outcome.lines);
-  state.openedThisTask = 0;
-  state.spentThisTask = 0;
+  state.review = true;
   saveMeta();
-  if (!stopIfSpent()) nextTask();
+  render();
 }
 
 function refuseTask() {
-  if (!state.playing || state.pendingAdvance) return;
+  if (!state.playing || state.pendingAdvance || state.review) return;
   state.score -= SETTINGS.refusePoints;
   state.tasksLeft -= 1;
   state.pendingKey = null;
@@ -759,8 +806,21 @@ function refuseTask() {
     "Отказ: −1.",
     "Вместе: −" + total + ".",
   ]);
+  state.review = true;
   saveMeta();
-  if (!stopIfSpent()) nextTask();
+  render();
+}
+
+function advanceCard() {
+  if (!state.review) return;
+  state.review = false;
+  state.openedThisTask = 0;
+  state.spentThisTask = 0;
+  if (state.score <= 0 || state.tasksLeft <= 0) {
+    stopIfSpent();
+    return;
+  }
+  nextTask();
 }
 
 function closePopup() {
@@ -808,6 +868,14 @@ const refuseButton = document.getElementById("refuse-task");
 if (refuseButton) refuseButton.addEventListener("click", refuseTask);
 const revealAllButton = document.getElementById("reveal-all");
 if (revealAllButton) revealAllButton.addEventListener("click", revealAll);
+const hintButton = document.getElementById("hint-button");
+if (hintButton) hintButton.addEventListener("click", () => {
+  if (!state.playing || !state.task || state.review) return;
+  state.hint = !state.hint;
+  render();
+});
+const nextCardButton = document.getElementById("next-card");
+if (nextCardButton) nextCardButton.addEventListener("click", advanceCard);
 function fillNamedSelect(select, type) {
   if (!select || !window.namedCards) return;
   const current = select.value;
@@ -833,7 +901,7 @@ fillNamedSelect(rightNamedSelect, RIGHT_NAMED_TYPE);
 if (personNamed) {
   personNamed.addEventListener("focus", () => fillNamedSelect(personNamed, "person"));
   personNamed.addEventListener("change", () => {
-    if (!state.playing || state.pendingAdvance || !personNamed.value) return;
+    if (!state.playing || state.pendingAdvance || state.review || !personNamed.value) return;
     dealPerson();
     render();
   });
@@ -841,7 +909,7 @@ if (personNamed) {
 if (rightNamedSelect) {
   rightNamedSelect.addEventListener("focus", () => fillNamedSelect(rightNamedSelect, RIGHT_NAMED_TYPE));
   rightNamedSelect.addEventListener("change", () => {
-    if (!state.playing || state.pendingAdvance || state.spentThisTask > 0 || !rightNamedSelect.value) return;
+    if (!state.playing || state.pendingAdvance || state.review || state.spentThisTask > 0 || !rightNamedSelect.value) return;
     dealRight();
     state.pendingKey = null;
     state.openedThisTask = 0;

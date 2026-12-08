@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Виртуальный мир</title>
-  <link rel="stylesheet" href="virtual-world.css?v=12">
+  <title>Человек и Задача</title>
+  <link rel="stylesheet" href="virtual-world.css?v=19">
 </head>
 <body>
   <div class="app">
     <header class="top">
+      <button id="game-toggle" type="button"></button>
       <div class="title-line">
-        <h1>Виртуальный мир</h1>
+        <h1>Человек и Задача</h1>
         <button id="help-button" class="help-button" type="button" aria-label="Правила">?</button>
       </div>
+      <button id="next-card" type="button" hidden>Дальше</button>
       <p id="games-left" class="meter"></p>
       <p id="score" class="meter"></p>
       <p id="score-note" class="score-note" hidden>
         <span id="score-delta"></span>
         <button id="explain-button" type="button">объяснить</button>
       </p>
-      <button id="game-toggle" type="button"></button>
     </header>
 
     <div class="board">
@@ -50,6 +51,9 @@
       <div class="decision-row">
         <button id="reveal-all" type="button">Открыть все клетки</button>
       </div>
+      <div class="decision-row">
+        <button id="hint-button" type="button" aria-pressed="false">Подсказка</button>
+      </div>
     </div>
 
     <dialog id="popup">
@@ -66,6 +70,6 @@
     </p>
   </div>
   <script src="named-cards.js?v=1"></script>
-  <script src="virtual-world.js?v=25"></script>
+  <script src="virtual-world.js?v=27"></script>
 </body>
 </html>
