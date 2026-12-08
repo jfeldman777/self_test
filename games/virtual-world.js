@@ -48,6 +48,7 @@ const SERIES = SERIES_ID === "community"
       "LL, оба сильные: +4 левому. LS и SL: −3 левому и −3 правому. В кошелёк входит доля левого.",
       "Уровни — восемь партий, как в игре «Маневры». У каждого четыре доступных уровня: сильные и средние.",
       "Объяснение партии пишется ходом: А1 → А2Б3 | +4+5 кооперация, или А1 → А1Б4 | +2−20 война.",
+      "Уровень, с которого началась партия и левому вышло +4, +5 или −20, показывает этот вклад рамкой и числом.",
       "Кнопка «Подсказка» рисует рамку на серых клетках с вкладом: зелёную у плюса, красную у минуса.",
       "После «Взять» или «Отказаться» карта остаётся. На клетках с вкладом рамка и крупное число тем же цветом. «Дальше» открывает следующую карту.",
       "В кошелёк идут очки левого человека. Расчёт делается, только если человека берёте.",
@@ -513,19 +514,52 @@ function valueClass(value, hidden) {
   return "vm";
 }
 
-function contribution(key) {
+let startAmounts = null;
+
+function resetStartAmounts() {
+  startAmounts = null;
+}
+
+function startAmount(side, level) {
+  if (!startAmounts) {
+    startAmounts = new Map();
+    if (SERIES.maneuvers && state.person && state.task) {
+      const levelsA = activeLevels(state.person);
+      const levelsB = activeLevels(state.task);
+      if (levelsA.length && levelsB.length) {
+        playManeuvers(levelsA, levelsB).parties.forEach((party) => {
+          const amount = party.settlement.A;
+          if (amount === 4 || amount === 5 || amount === -20) {
+            startAmounts.set(party.startSide + ":" + party.startNum, amount);
+          }
+        });
+      }
+    }
+  }
+  return startAmounts.get(side + ":" + level) || 0;
+}
+
+function contribution(key, values) {
   if (!state.person || !state.task) return 0;
-  if (!scoredCells().some((cell) => cell.key === key)) return 0;
+  const cell = CELLS.find((item) => item.key === key);
+  if (!cell) return 0;
+  if (SERIES.maneuvers && isLevel(cell)) {
+    const side = values === state.person ? "A" : values === state.task ? "B" : "";
+    return side ? startAmount(side, Number(cell.label)) : 0;
+  }
+  if (values !== state.task) return 0;
+  if (!scoredCells().some((item) => item.key === key)) return 0;
   const code = relationCode(state.person[key], state.task[key]);
   if (!code) return 0;
   return pairScores(scoreKind())[code];
 }
 
-function hintClass(key, hidden) {
-  const amount = contribution(key);
+function hintMark(amount, hidden, cell) {
   if (!amount) return "";
-  if (!state.review && !(state.hint && hidden)) return "";
-  return amount > 0 ? "hint-plus" : "hint-minus";
+  if (state.review) return amount > 0 ? "hint-plus" : "hint-minus";
+  if (!state.hint) return "";
+  if (hidden || (SERIES.maneuvers && isLevel(cell))) return amount > 0 ? "hint-plus" : "hint-minus";
+  return "";
 }
 
 function contribText(amount) {
@@ -541,8 +575,8 @@ function paintCard(root, values, mode, conceal, markHint) {
       const key = row.id + "-" + id;
       const cell = CELLS.find((item) => item.key === key);
       const hidden = conceal && hides && !state.revealed[key];
-      const amount = markHint ? contribution(key) : 0;
-      const hint = markHint ? hintClass(key, hidden) : "";
+      const amount = markHint ? contribution(key, values) : 0;
+      const hint = markHint ? hintMark(amount, hidden, cell) : "";
       const badge = markHint && state.review && amount ? `<span class="contrib">${contribText(amount)}</span>` : "";
       const caption = `<span class="caption">${cell.label}</span>`;
       const face = conceal && hides && state.playing && hidden && !state.review
@@ -571,6 +605,7 @@ function generateTaskValues() {
 }
 
 function render() {
+  resetStartAmounts();
   document.getElementById("games-left").textContent = SERIES.leftLabel + state.tasksLeft;
   document.getElementById("take-task").textContent = SERIES.takeLabel;
   document.getElementById("score").textContent = "Кошелёк: " + state.score + " " + coinsWord(state.score);
@@ -593,7 +628,7 @@ function render() {
   document.getElementById("task-hint").hidden = !state.playing || state.review;
   document.getElementById("person-card").innerHTML = state.person ? "" : "<p class=\"status\">Паспорт появится в начале игры.</p>";
   document.getElementById("task-card").innerHTML = state.task ? "" : "<p class=\"status\">" + SERIES.rightEmpty + "</p>";
-  if (state.person) renderCard(document.getElementById("person-card"), state.person, "person");
+  if (state.person) renderCard(document.getElementById("person-card"), state.person, "person", Boolean(SERIES.maneuvers && (state.hint || state.review)));
   if (state.task) {
     const mode = SERIES.levelsOnly ? "community" : "task";
     if (state.review) paintCard(document.getElementById("task-card"), state.task, mode, false, true);
