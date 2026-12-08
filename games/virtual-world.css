@@ -54,8 +54,7 @@ body {
   grid-template-areas:
     "action title next"
     "games games games"
-    "score score score"
-    "note note note";
+    "score score score";
 }
 
 .title-line {
@@ -84,18 +83,47 @@ body {
 }
 
 #games-left { grid-area: games; }
-#score { grid-area: score; }
-#score-note { grid-area: note; }
+
+.score-line {
+  grid-area: score;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.score-line:has(.score-note:not([hidden])) {
+  width: fit-content;
+  max-width: 100%;
+  margin-left: -6px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  animation: score-blink 0.9s steps(2, end) infinite;
+}
 
 .score-note {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  flex-wrap: nowrap;
+  gap: 8px;
   margin: 0;
+  white-space: nowrap;
 }
 
 .score-note[hidden] { display: none; }
+
+@keyframes score-blink {
+  0%, 49% { background: #ffe08a; }
+  50%, 100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-line:has(.score-note:not([hidden])) {
+    animation: none;
+    background: #ffe08a;
+  }
+}
 
 #explain-button {
   border: 1px solid var(--line);
@@ -385,8 +413,7 @@ body {
       "action next"
       "title title"
       "games games"
-      "score score"
-      "note note";
+      "score score";
   }
   .cell .contrib { font-size: 1.05rem; padding: 0 2px; }
   .decisions { flex-wrap: nowrap; align-items: stretch; }
