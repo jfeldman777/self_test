@@ -4,9 +4,6 @@ const SETTINGS = {
   revealCost: 1,
   refusePoints: 1,
   openAllCost: 10,
-  strongWeakPenalty: 4,
-  strongStrongReward: 10,
-  weakStrongPenalty: 2,
 };
 
 const SERIES_ID = window.VIRTUAL_WORLD_SERIES === "community" || window.VIRTUAL_WORLD_SERIES === "person"
@@ -25,7 +22,7 @@ const SERIES = SERIES_ID === "community"
     rules: [
       "Слева человек, справа сообщество. Сравниваются только уровни, клетки С1 и С2, в том числе серые.",
       "Верхние клетки справа сейчас все средние и уже открыты.",
-      "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
+      "LS, сильный слева и слабый справа: −20. SL, слабый слева и сильный справа: −20. LL, оба сильные: +10.",
       "Этот расчёт делается только если сообщество берёте. Отказ списывает 1 монету и пары не считает.",
       "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
       "Под кошельком видна сумма этих списаний и отказа по текущему сообществу.",
@@ -45,10 +42,10 @@ const SERIES = SERIES_ID === "community"
     takeLabel: "Взять человека",
     endEmpty: "Человек больше нет. Игра закончилась.",
     rules: [
-      "Слева и справа паспорта заполняются как у человека. Клетки выше уровней сравниваются как в задаче, в том числе серые.",
-      "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
+      "Слева и справа паспорта заполняются как у человека. Клетки выше уровней сравниваются как человек с человеком, в том числе серые.",
+      "LL, оба сильные: +4 левому. LS и SL: −3 левому и −3 правому. В кошелёк входит доля левого.",
       "Уровни — восемь партий, как в игре «Маневры». У каждого четыре доступных уровня: сильные и средние.",
-      "Когда партии сыграны, кооперация даёт младшему +4 и старшему +5. Война даёт младшему +2 и старшему −20.",
+      "Объяснение партии пишется ходом: А1 → А2Б3 | +4+5 кооперация, или А1 → А1Б4 | +2−20 война.",
       "В кошелёк идут очки левого человека. Расчёт делается, только если человека берёте.",
       "Справа все клетки серые. Каждое открытие списывает 1 монету, все сразу — 10. Отказ списывает 1 монету.",
       "Под кошельком видна сумма этих списаний и отказа по текущему человеку.",
@@ -67,7 +64,7 @@ const SERIES = SERIES_ID === "community"
     endEmpty: "Задачи кончились. Игра закончилась.",
     rules: [
       "Слева человек, справа задача. Сравниваются клетки на одном и том же месте, в том числе серые.",
-      "Сильный слева и слабый справа: −4. Сильный и сильный: +10. Слабый слева и сильный справа: −2.",
+      "LS, сильный слева и слабый справа: −5. LL, оба сильные: +4. SL, слабый слева и сильный справа: −3.",
       "Этот расчёт делается только если задачу берёте. Отказ списывает 1 монету и пары не считает.",
       "Каждое открытие клетки списывает 1 монету. Кнопка «Открыть все клетки» списывает 10 монет и открывает оставшиеся серые клетки.",
       "Под кошельком видна сумма этих списаний и отказа по текущей задаче.",
@@ -158,36 +155,68 @@ function scoredCells() {
   return CELLS;
 }
 
-function calculateOutcome(person, task) {
-  const strongWeak = [];
-  const strongStrong = [];
-  const weakStrong = [];
-  scoredCells().forEach((cell) => {
-    const left = person[cell.key];
-    const right = task[cell.key];
-    if (left === 1 && right === -1) strongWeak.push(cell);
-    else if (left === 1 && right === 1) strongStrong.push(cell);
-    else if (left === -1 && right === 1) weakStrong.push(cell);
+function pairScores(kind) {
+  if (kind === "person") return { LS: -3, LL: 4, SL: -3, noteBoth: true };
+  if (kind === "community") return { LS: -20, LL: 10, SL: -20, noteBoth: false };
+  return { LS: -5, LL: 4, SL: -3, noteBoth: false };
+}
+
+function scoreKind() {
+  if (SERIES.maneuvers) return "person";
+  if (SERIES.levelsOnly) return "community";
+  return "task";
+}
+
+function relationCode(left, right) {
+  if (left === 1 && right === -1) return "LS";
+  if (left === 1 && right === 1) return "LL";
+  if (left === -1 && right === 1) return "SL";
+  return "";
+}
+
+function collectPairs(leftValues, rightValues, cells) {
+  const buckets = { LS: [], LL: [], SL: [] };
+  cells.forEach((cell) => {
+    const code = relationCode(leftValues[cell.key], rightValues[cell.key]);
+    if (code) buckets[code].push(cell);
   });
-  const delta = strongWeak.length * -SETTINGS.strongWeakPenalty
-    + strongStrong.length * SETTINGS.strongStrongReward
-    + weakStrong.length * -SETTINGS.weakStrongPenalty;
+  return buckets;
+}
+
+function pairsDelta(buckets, scores) {
+  return ["LS", "LL", "SL"].reduce((sum, code) => sum + buckets[code].length * scores[code], 0);
+}
+
+function pairLines(buckets, scores) {
+  const titles = {
+    LS: "LS, сильный слева и слабый справа",
+    LL: "LL, оба сильные",
+    SL: "SL, слабый слева и сильный справа",
+  };
+  const lines = [];
+  ["LS", "LL", "SL"].forEach((code) => {
+    if (!buckets[code].length) return;
+    const both = scores.noteBoth && code !== "LL";
+    const text = titles[code] + (both ? ": −3 левому и −3 правому" : " (" + signedCoins(scores[code]) + ")");
+    lines.push(text + " — " + buckets[code].map(pairName).join(", ") + ".");
+  });
+  if (scores.noteBoth && (buckets.LS.length || buckets.SL.length)) {
+    lines.push("В сумму входит −3 левого за каждую такую клетку.");
+  }
+  return lines;
+}
+
+function calculateOutcome(person, task) {
+  const scores = pairScores(scoreKind());
+  const buckets = collectPairs(person, task, scoredCells());
+  const delta = pairsDelta(buckets, scores);
   const lines = [];
   if (SERIES.levelsOnly) lines.push("Считаются только уровни С1 и С2.");
-  if (SERIES.maneuvers) lines.push("Выше уровней — как в задаче.");
+  if (SERIES.maneuvers) lines.push("Выше уровней — человек с человеком: LL +4, LS −3 левому и −3 правому.");
   lines.push("Серые клетки учтены так же, как открытые.");
-  if (strongWeak.length) {
-    lines.push("Сильный слева, слабый справа (−" + SETTINGS.strongWeakPenalty + "): " + strongWeak.map(pairName).join(", ") + ".");
-  }
-  if (strongStrong.length) {
-    lines.push("Сильный слева, сильный справа (+" + SETTINGS.strongStrongReward + "): " + strongStrong.map(pairName).join(", ") + ".");
-  }
-  if (weakStrong.length) {
-    lines.push("Слабый слева, сильный справа (−" + SETTINGS.weakStrongPenalty + "): " + weakStrong.map(pairName).join(", ") + ".");
-  }
-  if (!strongWeak.length && !strongStrong.length && !weakStrong.length) {
-    lines.push("Таких пар нет.");
-  }
+  const detail = pairLines(buckets, scores);
+  if (detail.length) lines.push.apply(lines, detail);
+  else lines.push("Таких пар нет.");
   lines.push("Итого: " + signedCoins(delta) + ".");
   return { delta, title: "Расчёт", lines };
 }
@@ -379,16 +408,13 @@ function playManeuvers(levelsA, levelsB) {
   levelsA.forEach((level) => parties.push(playParty(level, "A", levelsA, levelsB)));
   levelsB.forEach((level) => parties.push(playParty(level, "B", levelsA, levelsB)));
   const lines = parties.map((party) => {
-    const text = party.moves.map((move, index) => (sideAtMoveIndex(party.startSide, index) === "A" ? "А" : "Б") + move).join(" ");
+    const path = party.moves.map((move, index) => (sideAtMoveIndex(party.startSide, index) === "A" ? "А" : "Б") + move);
+    const shown = path.length > 1 ? path[0] + " → " + path.slice(1).join("") : path[0];
     const score = party.settlement;
-    if (score.type === "cooperation") {
-      const elder = score.senior === "A" ? "слева" : "справа";
-      return text + " — кооперация, старший " + elder + ". Младшему +4, старшему +5. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
-    }
-    if (score.type === "war") {
-      return text + " — война. Младшему +2, старшему −20. Левому " + (score.A > 0 ? "+" : "−") + Math.abs(score.A) + ".";
-    }
-    return text + " — конкуренция, каждому +2. Левому +" + score.A + ".";
+    const left = signedCoins(score.A);
+    if (score.type === "cooperation") return shown + " | +4+5 кооперация. Левому " + left + ".";
+    if (score.type === "war") return shown + " | +2−20 война. Левому " + left + ".";
+    return shown + " | +2+2 конкуренция. Левому " + left + ".";
   });
   return {
     parties,
@@ -399,31 +425,13 @@ function playManeuvers(levelsA, levelsB) {
 }
 
 function personPairReport(left, right) {
-  const strongWeak = [];
-  const strongStrong = [];
-  const weakStrong = [];
-  CELLS.forEach((cell) => {
-    if (isLevel(cell)) return;
-    const a = left[cell.key];
-    const b = right[cell.key];
-    if (a === 1 && b === -1) strongWeak.push(cell);
-    else if (a === 1 && b === 1) strongStrong.push(cell);
-    else if (a === -1 && b === 1) weakStrong.push(cell);
-  });
-  const upper = strongWeak.length * -SETTINGS.strongWeakPenalty
-    + strongStrong.length * SETTINGS.strongStrongReward
-    + weakStrong.length * -SETTINGS.weakStrongPenalty;
-  const lines = ["Выше уровней — как в задаче."];
-  if (strongWeak.length) {
-    lines.push("Сильный слева, слабый справа (−" + SETTINGS.strongWeakPenalty + "): " + strongWeak.map(pairName).join(", ") + ".");
-  }
-  if (strongStrong.length) {
-    lines.push("Сильный слева, сильный справа (+" + SETTINGS.strongStrongReward + "): " + strongStrong.map(pairName).join(", ") + ".");
-  }
-  if (weakStrong.length) {
-    lines.push("Слабый слева, сильный справа (−" + SETTINGS.weakStrongPenalty + "): " + weakStrong.map(pairName).join(", ") + ".");
-  }
-  if (!strongWeak.length && !strongStrong.length && !weakStrong.length) lines.push("Таких пар нет.");
+  const scores = pairScores("person");
+  const buckets = collectPairs(left, right, CELLS.filter((cell) => !isLevel(cell)));
+  const upper = pairsDelta(buckets, scores);
+  const lines = ["Выше уровней — человек с человеком: LL +4, LS −3 левому и −3 правому."];
+  const detail = pairLines(buckets, scores);
+  if (detail.length) lines.push.apply(lines, detail);
+  else lines.push("Таких пар нет.");
   const levelsA = activeLevels(left);
   const levelsB = activeLevels(right);
   let maneuversTotal = 0;
