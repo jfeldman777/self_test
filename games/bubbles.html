@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пузыри</title>
+  <link rel="stylesheet" href="virtual-world.css?v=20">
+  <link rel="stylesheet" href="bubbles.css?v=1">
+</head>
+<body>
+  <div class="app">
+    <header class="bubbles-top">
+      <div class="title-line">
+        <h1>Пузыри</h1>
+        <button id="bubbles-help" class="help-button" type="button" aria-label="Правила">?</button>
+      </div>
+    </header>
+
+    <form id="setup" class="setup">
+      <label for="count">Людей</label>
+      <input id="count" type="number" min="2" max="20" value="6" inputmode="numeric">
+      <button type="submit">Собрать</button>
+    </form>
+
+    <p id="summary" class="summary"></p>
+    <section id="bubbles" aria-live="polite"></section>
+
+    <h2 class="cards-title">Карты</h2>
+    <div id="people" class="people"></div>
+
+    <dialog id="bubbles-popup">
+      <h3>Правила</h3>
+      <p>Задаём число людей. У каждого своя карта, как в игре «Человек и человек».</p>
+      <p>Для каждой пары считаются манёвры: партии по всем доступным уровням обеих сторон.</p>
+      <p>В полном графе остаётся ребро, только если ни одна партия не кончилась войной. Конкуренция и кооперация ребро не рвут.</p>
+      <p>Связные компоненты этого графа — пузыри. В списке пузыря те, кто общается внутри него по оставшимся рёбрам. Человек без мирных пар остаётся пузырём из одного.</p>
+      <button id="bubbles-popup-close" type="button">Закрыть</button>
+    </dialog>
+
+    <p class="back">
+      <a href="virtual-world-person.html">Человек и человек</a>
+      <a href="https://jfeldman777.github.io/gala/igry.htm">К играм</a>
+    </p>
+  </div>
+  <script src="virtual-world.js?v=29"></script>
+  <script src="bubbles.js?v=1"></script>
+</body>
+</html>

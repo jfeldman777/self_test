@@ -1,0 +1,125 @@
+.bubbles-top {
+  grid-template-areas: "title title";
+}
+
+.setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.setup label {
+  font-weight: 650;
+}
+
+.setup input {
+  width: 4.5rem;
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.setup button,
+#bubbles-popup-close {
+  border: 0;
+  border-radius: 8px;
+  background: #2c4a4a;
+  color: var(--on-dark);
+  font: inherit;
+  font-weight: 650;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.summary {
+  margin: 14px 0 0;
+  color: var(--muted);
+}
+
+#bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bubble {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #e7f3f1;
+}
+
+.bubble:nth-child(3n + 2) { background: #f4efe4; }
+.bubble:nth-child(3n) { background: #eeeaf6; }
+
+.bubble h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.bubble h2 span {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.bubble-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bubble-list li {
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.cards-title {
+  margin: 22px 0 10px;
+  font-size: 1.15rem;
+}
+
+.people {
+  display: grid;
+  gap: 16px;
+}
+
+.bubble-person h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+#bubbles-popup {
+  border: 0;
+  border-radius: 12px;
+  padding: 18px 18px 16px;
+  max-width: min(32rem, calc(100vw - 32px));
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(28, 25, 21, 0.2);
+}
+
+#bubbles-popup::backdrop { background: rgba(28, 25, 21, 0.35); }
+
+#bubbles-popup h3 { margin: 0 0 10px; }
+
+#bubbles-popup p { margin: 0 0 8px; }
+
+@media (min-width: 800px) {
+  .people { grid-template-columns: 1fr 1fr; }
+}
