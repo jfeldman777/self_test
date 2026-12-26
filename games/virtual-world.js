@@ -70,6 +70,7 @@ const SERIES = SERIES_ID === "community"
     rules: [
       "Слева человек, справа задача. Сравниваются клетки на одном и том же месте, в том числе серые.",
       "LS, сильный слева и слабый справа: −5. LL, оба сильные: +4. SL, слабый слева и сильный справа: −3.",
+      "Кнопка «ТРИ ЧИСЛА» открывает окно: катастрофа — сильно и слабо, неудача — слабо и сильно, успех — сильно и сильно.",
       "Кнопка «Подсказка» рисует рамку на серых клетках с вкладом: зелёную у плюса, красную у минуса.",
       "После «Взять» или «Отказаться» карта остаётся. На клетках с вкладом рамка и крупное число тем же цветом. «Дальше» открывает следующую карту.",
       "Этот расчёт делается только если задачу берёте. Отказ списывает 1 монету и пары не считает.",
@@ -211,6 +212,27 @@ function pairLines(buckets, scores) {
     lines.push("В сумму входит −3 левого за каждую такую клетку.");
   }
   return lines;
+}
+
+function threeCounts(person, task) {
+  const counts = { catastrophe: 0, failure: 0, success: 0 };
+  CELLS.forEach((cell) => {
+    const left = person[cell.key];
+    const right = task[cell.key];
+    if (left === 1 && right === -1) counts.catastrophe += 1;
+    else if (left === -1 && right === 1) counts.failure += 1;
+    else if (left === 1 && right === 1) counts.success += 1;
+  });
+  return counts;
+}
+
+function threeNumberLines(person, task) {
+  const counts = threeCounts(person, task);
+  return [
+    "Катастрофа " + counts.catastrophe,
+    "Неудача " + counts.failure,
+    "Успех " + counts.success,
+  ];
 }
 
 function calculateOutcome(person, task) {
@@ -646,6 +668,8 @@ function render() {
     hintButton.classList.toggle("is-on", state.hint);
     hintButton.setAttribute("aria-pressed", state.hint ? "true" : "false");
   }
+  const threeButton = document.getElementById("three-numbers");
+  if (threeButton) threeButton.disabled = !state.person || !state.task;
 }
 
 function startGame() {
@@ -907,6 +931,11 @@ if (hintButton) hintButton.addEventListener("click", () => {
   state.hint = !state.hint;
   render();
 });
+const threeButton = document.getElementById("three-numbers");
+if (threeButton) threeButton.addEventListener("click", () => {
+  if (!state.person || !state.task) return;
+  openPopup("ТРИ ЧИСЛА", threeNumberLines(state.person, state.task));
+});
 const nextCardButton = document.getElementById("next-card");
 if (nextCardButton) nextCardButton.addEventListener("click", advanceCard);
 function fillNamedSelect(select, type) {
@@ -960,6 +989,7 @@ window.virtualWorld = {
   renderOpenCard,
   CELLS,
   calculateOutcome,
+  threeCounts,
   SETTINGS,
   startGame,
   finishGame,
